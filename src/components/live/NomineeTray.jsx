@@ -4,15 +4,9 @@ import { Zap } from 'lucide-react';
 // Decelerating bounce intervals (fast mechanical tick → heavy lock-in)
 const BOUNCE_DELAYS = [120, 120, 180, 260, 260, 400, 600, 800, 1000];
 
-function pingPong(step, len) {
-  if (len <= 1) return 0;
-  const cycle = 2 * (len - 1);
-  const m = ((step % cycle) + cycle) % cycle;
-  return m < len ? m : cycle - m;
-}
-
-export default function NomineeTray({ nominees, spinning, winnerIndex, locked, onLocked }) {
+export default function NomineeTray({ nominees, spinning, locked, onLocked }) {
   const [bouncing, setBouncing] = useState(0);
+  const [winnerIdx, setWinnerIdx] = useState(null);
   const timers = useRef([]);
   const audioCtx = useRef(null);
   const onLockedRef = useRef(onLocked);
@@ -39,18 +33,23 @@ export default function NomineeTray({ nominees, spinning, winnerIndex, locked, o
   useEffect(() => {
     if (!spinning) return;
     const len = nominees.length || 1;
+    // Pick the winner up front so the bounce can land exactly on it.
+    const target = Math.floor(Math.random() * len);
     let step = 0;
     setBouncing(0);
+    setWinnerIdx(null);
     tick(880);
 
     const run = () => {
       step += 1;
       if (step >= BOUNCE_DELAYS.length) {
+        setBouncing(target);
+        setWinnerIdx(target);
         tick(160, 0.3); // heavy lock-in sound
-        onLockedRef.current();
+        onLockedRef.current(nominees[target]);
         return;
       }
-      setBouncing(pingPong(step, len));
+      setBouncing(step % len);
       tick(880);
       const t = setTimeout(run, BOUNCE_DELAYS[step]);
       timers.current.push(t);
@@ -82,8 +81,8 @@ export default function NomineeTray({ nominees, spinning, winnerIndex, locked, o
       >
         {nominees.map((name, i) => {
           const isBouncing = spinning && bouncing === i;
-          const isWinner = locked && i === winnerIndex;
-          const isLoser = locked && i !== winnerIndex;
+          const isWinner = locked && i === winnerIdx;
+          const isLoser = locked && i !== winnerIdx;
           return (
             <div
               key={i}

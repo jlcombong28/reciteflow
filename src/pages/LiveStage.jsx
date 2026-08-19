@@ -103,7 +103,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [currentTrainee, setCurrentTrainee] = useState(null);
   const [nominees, setNominees] = useState([]);
-  const [winnerIndex, setWinnerIndex] = useState(null);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [shake, setShake] = useState(false);
   const [notice, setNotice] = useState('');
@@ -148,14 +147,12 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       return;
     }
     setNotice('');
-    setWinnerIndex(Math.floor(Math.random() * nominees.length));
     setPhase('spinning');
     timer.stop();
   };
 
-  // Called by NomineeTray once the decelerating bounce completes.
-  const onLocked = () => {
-    const winner = nominees[winnerIndex];
+  // Called by NomineeTray with the winning name once the bounce completes.
+  const onLocked = (winner) => {
     if (!winner) return;
     setCurrentTrainee(winner);
     setPhase('locking');
@@ -173,7 +170,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setCurrentTrainee(null);
     setAnswerRevealed(false);
     setResolveKind(null);
-    setWinnerIndex(null);
     setNominees(sampleNominees(eligiblePool, 3));
     if (session.timerEnabled) timer.reset(session.timerDuration);
     setPhase('revealed');
@@ -212,7 +208,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setActiveQuestion(null);
       setCurrentTrainee(null);
       setNominees([]);
-      setWinnerIndex(null);
       setResolveKind(null);
     }, 1100);
   };
@@ -230,7 +225,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setTimeout(() => {
       setShake(false);
       setCurrentTrainee(null);
-      setWinnerIndex(null);
       setNominees(sampleNominees(eligiblePool, 3));
       setResolveKind(null);
       if (session.timerEnabled) timer.reset(session.timerDuration);
@@ -249,7 +243,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     persistAll({ records: newRecords, passCounts: newPass });
     // return to revealed with a fresh nominee trio (trainee stays in pool)
     setCurrentTrainee(null);
-    setWinnerIndex(null);
     setNominees(sampleNominees(eligiblePool, 3));
     setPhase('revealed');
   };
@@ -425,7 +418,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
             <NomineeTray
               nominees={nominees}
               spinning={phase === 'spinning'}
-              winnerIndex={winnerIndex}
               locked={phase === 'locking'}
               onLocked={onLocked}
             />
