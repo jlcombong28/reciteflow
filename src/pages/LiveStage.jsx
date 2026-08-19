@@ -2,13 +2,14 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, RotateCw, Eye, Trophy, LogOut, Clock, Hash, AlertCircle, Play, ChevronRight, Sparkles,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2,
 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import NumberGrid from '@/components/NumberGrid';
-import Roulette from '@/components/Roulette';
-import CircularTimer from '@/components/CircularTimer';
 import QuestionDisplay from '@/components/QuestionDisplay';
+import TimerBar from '@/components/live/TimerBar';
+import FooterName from '@/components/live/FooterName';
+import HotkeyBar from '@/components/live/HotkeyBar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useTimer } from '@/hooks/useTimer';
@@ -80,6 +81,13 @@ function SessionPicker({ sessions }) {
   );
 }
 
+function pickRandom(pool, exclude) {
+  const src = pool.filter((n) => n !== exclude);
+  const s = src.length ? src : pool;
+  if (!s.length) return null;
+  return s[Math.floor(Math.random() * s.length)];
+}
+
 function Stage({ session, sessions, setSessions, questions, navigate }) {
   const sessionQuestions = useMemo(
     () => (session.questionIds || []).map((id) => questions.find((q) => q.id === id)).filter(Boolean),
@@ -87,15 +95,14 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   );
 
   const live = session.liveState || {};
-  const [phase, setPhase] = useState('idle'); // idle | spinning | active | resolving
+  const [phase, setPhase] = useState('idle'); // idle | revealed | spinning | active | resolving
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [currentTrainee, setCurrentTrainee] = useState(null);
-  const [spinning, setSpinning] = useState(false);
-  const [rouletteResult, setRouletteResult] = useState('');
+  const [upNext, setUpNext] = useState('');
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [shake, setShake] = useState(false);
   const [notice, setNotice] = useState('');
-  const [resolveKind, setResolveKind] = useState(null); // 'correct' | 'wrong'
+  const [resolveKind, setResolveKind] = useState(null);
   const [eligiblePool, setEligiblePool] = useState(live.eligiblePool || [...session.participantNames]);
   const [doneMap, setDoneMap] = useState(live.doneMap || {});
   const [passCounts, setPassCounts] = useState(live.passCounts || {});
@@ -104,24 +111,13 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const timer = useTimer();
   const spinTimeout = useRef(null);
 
+  // initialize timer bar to full duration
+  useEffect(() => {
+    if (session.timerEnabled) timer.reset(session.timerDuration);
+  }, []);
+
   useEffect(() => () => clearTimeout(spinTimeout.current), []);
 
-  const persist = (partial) => {
-    setSessions(
-      sessions.map((s) =>
-        s.id === session.id
-          ? {
-              ...s,
-              records,
-              liveState: { eligiblePool, doneMap, passCounts },
-              ...partial,
-            }
-          : s
-      )
-    );
-  };
-
-  // keep persisted state in sync after each grade
   const persistAll = (overrides = {}) => {
     setSessions(
       sessions.map((s) =>
@@ -140,42 +136,40 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     );
   };
 
-  const pickTrainee = (exclude) => {
-    const pool = eligiblePool.filter((n) => n !== exclude);
-    const source = pool.length ? pool : eligiblePool;
-    if (!source.length) return null;
-    return source[Math.floor(Math.random() * source.length)];
-  };
-
   const startSpin = (exclude = null) => {
     if (!eligiblePool.length) {
       setNotice('All trainees have been called! End the session or reset the pool.');
-      return null;
+      return;
     }
     setNotice('');
     setPhase('spinning');
-    setSpinning(true);
-    setAnswerRevealed(false);
     timer.stop();
 
     spinTimeout.current = setTimeout(() => {
-      const picked = pickTrainee(exclude);
+      const picked = pickRandom(eligiblePool, exclude);
       setCurrentTrainee(picked);
-      setRouletteResult(picked);
-      setSpinning(false);
+      setUpNext(pickRandom(eligiblePool, picked) || '');
       setPhase('active');
       if (session.timerEnabled) {
         timer.restart(session.timerDuration);
       }
-      return picked;
     }, 3000);
-    return null;
   };
 
+  // tile click only reveals the question (no auto-spin)
   const selectTile = (q) => {
     if (doneMap[q.id] || phase !== 'idle') return;
     setActiveQuestion(q);
+    setCurrentTrainee(null);
+    setAnswerRevealed(false);
     setResolveKind(null);
+    setUpNext(pickRandom(eligiblePool, null) || '');
+    if (session.timerEnabled) timer.reset(session.timerDuration);
+    setPhase('revealed');
+  };
+
+  const pressRandomizer = () => {
+    if (phase !== 'revealed') return;
     startSpin();
   };
 
@@ -209,7 +203,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setPhase('idle');
       setActiveQuestion(null);
       setCurrentTrainee(null);
-      setRouletteResult('');
+      setUpNext('');
       setResolveKind(null);
     }, 1100);
   };
@@ -226,11 +220,11 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     persistAll({ records: newRecords });
     setTimeout(() => {
       setShake(false);
-      setPhase('idle');
-      setActiveQuestion(null);
       setCurrentTrainee(null);
-      setRouletteResult('');
+      setUpNext(pickRandom(eligiblePool, null) || '');
       setResolveKind(null);
+      if (session.timerEnabled) timer.reset(session.timerDuration);
+      setPhase('revealed'); // tile stays open, ready for another spin
     }, 900);
   };
 
@@ -243,7 +237,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setPassCounts(newPass);
     setRecords(newRecords);
     persistAll({ records: newRecords, passCounts: newPass });
-    // re-roll same question for a new trainee
+    // immediately re-spin for a new trainee on the same question
     startSpin(currentTrainee);
   };
 
@@ -263,7 +257,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   );
 
   const endSession = () => {
-    persistAll({ records });
     setSessions(
       sessions.map((s) =>
         s.id === session.id ? { ...s, status: 'completed', endedAt: new Date().toISOString(), records, liveState: undefined } : s
@@ -282,45 +275,31 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
 
   const completedCount = Object.values(doneMap).filter(Boolean).length;
   const totalQuestions = sessionQuestions.length;
-  const correctCounts = useMemo(() => {
-    const m = {};
-    records.filter((r) => r.attemptStatus === 'correct').forEach((r) => (m[r.participantName] = (m[r.participantName] || 0) + 1));
-    return m;
-  }, [records]);
-
-  const leaderboard = [...session.participantNames]
-    .map((name) => ({ name, correct: correctCounts[name] || 0, passes: passCounts[name] || 0 }))
-    .sort((a, b) => b.correct - a.correct || b.passes - a.passes);
-
-  const showQuestion = phase === 'active' || phase === 'resolving';
+  const showQuestion = phase === 'revealed' || phase === 'spinning' || phase === 'active' || phase === 'resolving';
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <GlassCard className="p-4 md:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-accent2 flex items-center justify-center glow-primary">
-              <Radio className="h-5 w-5 text-slate-950" />
-            </div>
-            <div>
-              <p className="font-display font-bold text-lg leading-tight">{session.batchName}</p>
-              <p className="text-xs text-muted-foreground">{session.trainerName} {session.batchCode && `\u00b7 ${session.batchCode}`}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Stat icon={Users} label="Pool" value={eligiblePool.length} tint="text-primary" />
-            <Stat icon={CheckCircle2} label="Done" value={`${completedCount}/${totalQuestions}`} tint="text-accent2" />
-            {session.timerEnabled && <Stat icon={Clock} label="Timer" value={`${session.timerDuration}s`} tint="text-yellow-300" />}
-            <button
-              onClick={endSession}
-              className="inline-flex items-center gap-2 rounded-xl bg-destructive/15 border border-destructive/30 text-destructive px-3.5 py-2 text-sm font-medium hover:bg-destructive/25 transition"
-            >
-              <LogOut className="h-4 w-4" /> End Session
-            </button>
-          </div>
-        </div>
-      </GlassCard>
+    <div className="space-y-4">
+      {/* HEADER: Home + full-width timer bar + end session */}
+      <div className="flex items-center gap-3">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 rounded-xl glass px-3.5 py-2.5 text-sm font-medium hover:bg-white/10 transition shrink-0"
+        >
+          <Home className="h-4 w-4 text-accent2" /> Home
+        </Link>
+        <TimerBar
+          secondsLeft={timer.secondsLeft}
+          total={session.timerDuration}
+          running={timer.running}
+          enabled={session.timerEnabled}
+        />
+        <button
+          onClick={endSession}
+          className="inline-flex items-center gap-2 rounded-xl bg-destructive/15 border border-destructive/30 text-destructive px-3.5 py-2.5 text-sm font-medium hover:bg-destructive/25 transition shrink-0"
+        >
+          <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">End Session</span>
+        </button>
+      </div>
 
       {notice && (
         <GlassCard className="p-3 flex items-center justify-between gap-3 border-yellow-400/30">
@@ -329,128 +308,113 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         </GlassCard>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-5">
-        {/* Main stage */}
-        <div className="lg:col-span-2 space-y-5">
-          {phase === 'idle' && (
-            <GlassCard className="p-5 md:p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-display font-bold text-lg flex items-center gap-2"><Hash className="h-5 w-5 text-primary" /> The Board</h2>
-                <span className="text-xs text-muted-foreground">Tap a number to spin</span>
-              </div>
-              <NumberGrid questions={sessionQuestions} doneMap={doneMap} activeId={activeQuestion?.id} onSelect={selectTile} />
-            </GlassCard>
-          )}
-
-          {(phase === 'spinning' || phase === 'active' || phase === 'resolving') && (
-            <>
-              <GlassCard strong className={`p-5 md:p-7 ${shake ? 'animate-shake' : ''} ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
-                <Roulette names={eligiblePool.length ? eligiblePool : session.participantNames} spinning={spinning} result={currentTrainee} />
-              </GlassCard>
-
-              {showQuestion && activeQuestion && (
-                <GlassCard className="p-5 md:p-7">
-                  {session.timerEnabled && phase === 'active' && (
-                    <div className="flex justify-center mb-4">
-                      <CircularTimer secondsLeft={timer.secondsLeft} total={session.timerDuration} running={timer.running} />
-                    </div>
-                  )}
-                  <QuestionDisplay question={activeQuestion} revealed={answerRevealed} />
-
-                  {resolveKind === 'correct' && (
-                    <div className="mt-5 flex items-center justify-center gap-2 text-accent2 font-display font-bold text-xl animate-pop">
-                      <CheckCircle2 className="h-6 w-6" /> Correct!
-                    </div>
-                  )}
-                  {resolveKind === 'wrong' && (
-                    <div className="mt-5 flex items-center justify-center gap-2 text-destructive font-display font-bold text-xl animate-pop">
-                      <XCircle className="h-6 w-6" /> Not quite
-                    </div>
-                  )}
-                </GlassCard>
-              )}
+      {/* CENTRAL SPLIT: question+choices (left) | number grid (right) */}
+      <div className="grid lg:grid-cols-5 gap-4">
+        {/* LEFT ~60% */}
+        <div className={`lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
+          {showQuestion && activeQuestion ? (
+            <GlassCard className={`p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
+              <QuestionDisplay question={activeQuestion} revealed={answerRevealed} />
 
               {phase === 'active' && (
-                <HotkeyBar activeQuestion={activeQuestion} answerRevealed={answerRevealed} onReveal={revealAnswer} onCorrect={onCorrect} onWrong={onWrong} onPass={onPass} />
+                <div className="mt-auto pt-5">
+                  <HotkeyBar activeQuestion={activeQuestion} answerRevealed={answerRevealed} onReveal={revealAnswer} onCorrect={onCorrect} onWrong={onWrong} onPass={onPass} />
+                </div>
               )}
-            </>
+
+              {resolveKind === 'correct' && (
+                <div className="mt-5 flex items-center justify-center gap-2 text-accent2 font-display font-bold text-xl animate-pop">
+                  <CheckCircle2 className="h-6 w-6" /> Correct!
+                </div>
+              )}
+              {resolveKind === 'wrong' && (
+                <div className="mt-5 flex items-center justify-center gap-2 text-destructive font-display font-bold text-xl animate-pop">
+                  <XCircle className="h-6 w-6" /> Not quite
+                </div>
+              )}
+            </GlassCard>
+          ) : (
+            <GlassCard className="p-10 min-h-[340px] flex flex-col items-center justify-center text-center text-muted-foreground">
+              <div className="h-14 w-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                <Hash className="h-7 w-7 text-primary/60" />
+              </div>
+              <p className="font-display font-semibold text-foreground">Select a number from the board</p>
+              <p className="text-sm mt-1">The question reveals here, then spin for a trainee.</p>
+            </GlassCard>
           )}
         </div>
 
-        {/* Scoreboard */}
-        <div className="space-y-5">
-          <GlassCard className="p-5">
-            <h3 className="font-display font-bold flex items-center gap-2 mb-3"><Trophy className="h-4 w-4 text-accent2" /> Leaderboard</h3>
-            <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-              {leaderboard.map((p, i) => (
-                <div key={p.name} className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2 text-sm">
-                  <span className="flex items-center gap-2 truncate">
-                    <span className={`h-5 w-5 rounded-md flex items-center justify-center text-[10px] font-bold ${i === 0 ? 'bg-accent2 text-slate-950' : 'bg-white/10 text-muted-foreground'}`}>{i + 1}</span>
-                    <span className="truncate">{p.name}</span>
-                  </span>
-                  <span className="flex items-center gap-2 text-xs">
-                    {p.passes > 0 && <span className="text-yellow-300">P:{p.passes}</span>}
-                    <span className="text-accent2 font-semibold">{p.correct}</span>
-                  </span>
-                </div>
-              ))}
+        {/* RIGHT ~40%: number grid */}
+        <div className="lg:col-span-2">
+          <GlassCard className="p-5 h-full">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="font-display font-bold text-sm flex items-center gap-2"><Hash className="h-4 w-4 text-primary" /> The Board</h2>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{session.batchName} \u00b7 {session.trainerName}</p>
+              </div>
+              <div className="flex gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-[11px]">
+                  <Users className="h-3 w-3 text-primary" /> {eligiblePool.length}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-[11px]">
+                  <CheckCircle2 className="h-3 w-3 text-accent2" /> {completedCount}/{totalQuestions}
+                </span>
+              </div>
             </div>
-          </GlassCard>
-
-          <GlassCard className="p-5">
-            <h3 className="font-display font-bold flex items-center gap-2 mb-3"><Sparkles className="h-4 w-4 text-primary" /> Remaining Pool</h3>
-            <div className="flex flex-wrap gap-1.5">
-              {eligiblePool.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Pool exhausted.</p>
-              ) : (
-                eligiblePool.map((n) => (
-                  <span key={n} className="rounded-full bg-primary/10 border border-primary/30 text-primary px-2.5 py-1 text-xs">{n}</span>
-                ))
-              )}
-            </div>
+            <NumberGrid questions={sessionQuestions} doneMap={doneMap} activeId={activeQuestion?.id} onSelect={selectTile} />
           </GlassCard>
         </div>
       </div>
-    </div>
-  );
-}
 
-function Stat({ icon: Icon, label, value, tint }) {
-  return (
-    <div className="flex items-center gap-2 rounded-xl bg-white/5 border border-white/10 px-3 py-2">
-      <Icon className={`h-4 w-4 ${tint}`} />
-      <div className="leading-tight">
-        <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className="font-display font-bold text-sm">{value}</p>
-      </div>
-    </div>
-  );
-}
+      {/* FOOTER: NAME field + Randomizer button + UP NEXT bar */}
+      <GlassCard strong className="p-4 md:p-5">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          {/* NAME field */}
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-1.5">Current Trainee</p>
+            <FooterName
+              names={eligiblePool.length ? eligiblePool : session.participantNames}
+              spinning={phase === 'spinning'}
+              result={currentTrainee}
+              placeholder={phase === 'revealed' ? 'Press the Randomizer' : phase === 'idle' ? 'Awaiting selection' : '\u2014'}
+            />
+          </div>
 
-function HotkeyBar({ activeQuestion, answerRevealed, onReveal, onCorrect, onWrong, onPass }) {
-  const isEssay = activeQuestion?.type === 'essay';
-  const keys = [
-    { key: '1', label: 'Reveal', icon: Eye, color: 'text-primary', border: 'border-primary/40', onClick: onReveal, disabled: isEssay || answerRevealed },
-    { key: 'C', label: 'Correct', icon: CheckCircle2, color: 'text-accent2', border: 'border-accent2/40', onClick: onCorrect },
-    { key: 'X', label: 'Wrong', icon: XCircle, color: 'text-destructive', border: 'border-destructive/40', onClick: onWrong },
-    { key: 'P', label: 'Pass', icon: RotateCw, color: 'text-yellow-300', border: 'border-yellow-400/40', onClick: onPass },
-  ];
-  return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      {keys.map((k) => (
-        <button
-          key={k.key}
-          onClick={k.onClick}
-          disabled={k.disabled}
-          className={`glass rounded-xl p-3 flex flex-col items-center gap-1 border ${k.border} ${k.disabled ? 'opacity-30 cursor-not-allowed' : 'hover:bg-white/10 transition'}`}
-        >
-          <span className={`flex items-center gap-1.5 font-display font-bold ${k.color}`}>
-            <kbd className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center text-sm">{k.key}</kbd>
-            <k.icon className="h-4 w-4" />
+          {/* Randomizer button */}
+          <div className="flex items-center justify-center">
+            <button
+              onClick={pressRandomizer}
+              disabled={phase !== 'revealed'}
+              className={`relative h-20 w-20 sm:h-24 sm:w-24 rounded-full flex flex-col items-center justify-center font-display font-bold transition-all shrink-0 ${
+                phase === 'revealed'
+                  ? 'bg-gradient-to-br from-primary to-accent2 text-slate-950 glow-primary animate-pulse-glow hover:scale-105'
+                  : phase === 'spinning'
+                  ? 'bg-white/10 text-primary'
+                  : 'bg-white/5 text-muted-foreground/40 cursor-not-allowed'
+              }`}
+            >
+              {phase === 'spinning' ? (
+                <Loader2 className="h-7 w-7 animate-spin" />
+              ) : (
+                <>
+                  <Shuffle className="h-6 w-6" />
+                  <span className="text-[11px] mt-0.5">Spin</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* UP NEXT bar */}
+        <div className="mt-4 rounded-xl bg-white/5 border border-white/10 px-4 py-3 flex items-center justify-between gap-3">
+          <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground flex items-center gap-1.5">
+            <ChevronRight className="h-3.5 w-3.5 text-accent2" /> Up Next
           </span>
-          <span className="text-xs text-muted-foreground">{k.label}</span>
-        </button>
-      ))}
+          <span className={`font-display font-bold ${upNext ? 'text-accent2' : 'text-muted-foreground/40'}`}>
+            {upNext || '\u2014'}
+          </span>
+        </div>
+      </GlassCard>
     </div>
   );
 }
