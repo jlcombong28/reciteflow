@@ -34,13 +34,13 @@ export default function Dashboard() {
           <div className="flex flex-wrap gap-3 mt-6">
             <Link
               to="/session-setup"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-5 py-3 hover:opacity-90 transition shadow-lg glow-primary"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-3 hover:opacity-90 transition shadow-lg glow-primary"
             >
               <Plus className="h-4 w-4" /> Start New Session
             </Link>
             <Link
               to="/question-bank"
-              className="inline-flex items-center gap-2 rounded-xl glass px-5 py-3 font-medium hover:bg-white/10 transition"
+              className="inline-flex items-center gap-2 rounded-xl glass px-5 py-3 font-medium hover:bg-foreground/10 transition"
             >
               <Library className="h-4 w-4" /> Browse Question Bank
             </Link>
@@ -51,7 +51,7 @@ export default function Dashboard() {
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => (
           <Link key={s.label} to={s.to}>
-            <GlassCard className="p-5 h-full hover:bg-white/10 transition group">
+            <GlassCard className="p-5 h-full hover:bg-foreground/10 transition group">
               <div className="flex items-center justify-between">
                 <s.icon className={`h-5 w-5 ${s.tint}`} />
                 <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition" />
@@ -82,7 +82,7 @@ export default function Dashboard() {
                 <Link
                   key={s.id}
                   to={`/live/${s.id}`}
-                  className="flex items-center justify-between rounded-xl bg-white/5 hover:bg-white/10 transition px-4 py-3"
+                  className="flex items-center justify-between rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3"
                 >
                   <div>
                     <p className="font-medium">{s.batchName || 'Untitled Batch'} {s.batchCode && <span className="text-muted-foreground text-sm">({s.batchCode})</span>}</p>
@@ -102,16 +102,16 @@ export default function Dashboard() {
             <Settings2 className="h-4.5 w-4.5 text-accent2" /> Quick Actions
           </h2>
           <div className="space-y-2">
-            <Link to="/session-setup" className="flex items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 transition px-4 py-3 text-sm">
+            <Link to="/session-setup" className="flex items-center gap-3 rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3 text-sm">
               <Plus className="h-4 w-4 text-primary" /> New Session
             </Link>
-            <Link to="/question-bank" className="flex items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 transition px-4 py-3 text-sm">
+            <Link to="/question-bank" className="flex items-center gap-3 rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3 text-sm">
               <Library className="h-4 w-4 text-accent2" /> Add Question
             </Link>
-            <Link to="/trainers" className="flex items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 transition px-4 py-3 text-sm">
+            <Link to="/trainers" className="flex items-center gap-3 rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3 text-sm">
               <Users className="h-4 w-4 text-primary" /> Manage Trainers
             </Link>
-            <Link to="/reports" className="flex items-center gap-3 rounded-xl bg-white/5 hover:bg-white/10 transition px-4 py-3 text-sm">
+            <Link to="/reports" className="flex items-center gap-3 rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3 text-sm">
               <FileBarChart className="h-4 w-4 text-accent2" /> Export Reports
             </Link>
           </div>

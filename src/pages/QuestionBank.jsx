@@ -91,20 +91,20 @@ export default function QuestionBank() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={downloadQuestionTemplate}
-            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition"
+            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition"
           >
             <FileDown className="h-4 w-4 text-primary" /> Template
           </button>
           <button
             onClick={onImportClick}
             disabled={importing}
-            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition disabled:opacity-50"
           >
             <Upload className="h-4 w-4 text-accent2" /> {importing ? 'Importing…' : 'Import Excel'}
           </button>
           <button
             onClick={openNew}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-4 py-2.5 hover:opacity-90 transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-4 py-2.5 hover:opacity-90 transition"
           >
             <Plus className="h-4 w-4" /> New Question
           </button>
@@ -124,7 +124,7 @@ export default function QuestionBank() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`rounded-lg px-3 py-1.5 text-sm transition ${filter === f ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:bg-white/5'}`}
+                className={`rounded-lg px-3 py-1.5 text-sm transition ${filter === f ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/5'}`}
               >
                 {f === 'all' ? 'All' : f === 'mc' ? 'Multiple Choice' : 'Essay'}
               </button>
@@ -143,10 +143,10 @@ export default function QuestionBank() {
                     {q.type === 'essay' ? 'Essay' : q.options.length === 2 ? 'True/False' : 'MC'}
                   </span>
                   <div className="flex gap-1">
-                    <button onClick={() => openEdit(q)} className="rounded-lg p-1.5 hover:bg-white/10 text-muted-foreground hover:text-primary transition">
+                    <button onClick={() => openEdit(q)} className="rounded-lg p-1.5 hover:bg-foreground/10 text-muted-foreground hover:text-primary transition">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    <button onClick={() => deleteQuestion(q.id)} className="rounded-lg p-1.5 hover:bg-white/10 text-muted-foreground hover:text-destructive transition">
+                    <button onClick={() => deleteQuestion(q.id)} className="rounded-lg p-1.5 hover:bg-foreground/10 text-muted-foreground hover:text-destructive transition">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -203,7 +203,7 @@ function TabBtn({ active, onClick, icon: Icon, label }) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${active ? 'bg-white/10 text-foreground' : 'text-muted-foreground hover:bg-white/5'}`}
+      className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${active ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/5'}`}
     >
       <Icon className="h-4 w-4" /> {label}
     </button>
@@ -240,7 +240,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   if (!editor) {
     return (
       <div className="space-y-4">
-        <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition">
+        <button onClick={openNew} className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition">
           <Plus className="h-4 w-4 text-primary" /> New Question Set
         </button>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -249,10 +249,10 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
               <div className="flex items-start justify-between">
                 <Layers className="h-5 w-5 text-accent2" />
                 <div className="flex gap-1">
-                  <button onClick={() => openEdit(s)} className="rounded-lg p-1.5 hover:bg-white/10 text-muted-foreground hover:text-primary transition">
+                  <button onClick={() => openEdit(s)} className="rounded-lg p-1.5 hover:bg-foreground/10 text-muted-foreground hover:text-primary transition">
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={() => setSets(sets.filter((x) => x.id !== s.id))} className="rounded-lg p-1.5 hover:bg-white/10 text-muted-foreground hover:text-destructive transition">
+                  <button onClick={() => setSets(sets.filter((x) => x.id !== s.id))} className="rounded-lg p-1.5 hover:bg-foreground/10 text-muted-foreground hover:text-destructive transition">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -278,7 +278,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
     <GlassCard className="p-6">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-display font-bold text-lg">{editor.id ? 'Edit Set' : 'New Question Set'}</h2>
-        <button onClick={() => setEditor(null)} className="rounded-lg p-2 hover:bg-white/10 transition">
+        <button onClick={() => setEditor(null)} className="rounded-lg p-2 hover:bg-foreground/10 transition">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -296,9 +296,9 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
             <button
               key={q.id}
               onClick={() => setSelected(on ? selected.filter((x) => x !== q.id) : [...selected, q.id])}
-              className={`w-full text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition ${on ? 'border-accent2 bg-accent2/10' : 'border-white/10 bg-white/5 hover:border-white/20'}`}
+              className={`w-full text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition ${on ? 'border-accent2 bg-accent2/10' : 'border-foreground/10 bg-foreground/5 hover:border-white/20'}`}
             >
-              <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${on ? 'border-accent2 bg-accent2 text-slate-950' : 'border-white/20'}`}>
+              <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${on ? 'border-accent2 bg-accent2 text-primary-foreground' : 'border-white/20'}`}>
                 {on && <Check className="h-3.5 w-3.5" />}
               </div>
               <div>
@@ -310,8 +310,8 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
         })}
       </div>
       <div className="flex justify-end gap-2 mt-5">
-        <button onClick={() => setEditor(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-white/10 transition">Cancel</button>
-        <button onClick={save} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-5 py-2.5 hover:opacity-90 transition">Save Set</button>
+        <button onClick={() => setEditor(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-foreground/10 transition">Cancel</button>
+        <button onClick={save} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-2.5 hover:opacity-90 transition">Save Set</button>
       </div>
     </GlassCard>
   );
@@ -341,7 +341,7 @@ function QuestionEditor({ editing, setEditing, trainers, onSave }) {
       <GlassCard strong className="p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-pop" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display font-bold text-xl">{editing.id ? 'Edit Question' : 'New Question'}</h2>
-          <button onClick={() => setEditing(null)} className="rounded-lg p-2 hover:bg-white/10 transition">
+          <button onClick={() => setEditing(null)} className="rounded-lg p-2 hover:bg-foreground/10 transition">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -364,13 +364,13 @@ function QuestionEditor({ editing, setEditing, trainers, onSave }) {
               <div className="flex gap-1 glass rounded-xl p-1 mt-1">
                 <button
                   onClick={() => setEditing({ ...editing, type: 'mc', options: editing.options.length < 2 ? ['', ''] : editing.options, correctAnswer: editing.correctAnswer || '' })}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm transition ${editing.type === 'mc' ? 'bg-white/10 text-primary' : 'text-muted-foreground'}`}
+                  className={`flex-1 rounded-lg px-3 py-2 text-sm transition ${editing.type === 'mc' ? 'bg-foreground/10 text-primary' : 'text-muted-foreground'}`}
                 >
                   Multiple Choice
                 </button>
                 <button
                   onClick={() => setEditing({ ...editing, type: 'essay', options: [], correctAnswer: '' })}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm transition ${editing.type === 'essay' ? 'bg-white/10 text-accent2' : 'text-muted-foreground'}`}
+                  className={`flex-1 rounded-lg px-3 py-2 text-sm transition ${editing.type === 'essay' ? 'bg-foreground/10 text-accent2' : 'text-muted-foreground'}`}
                 >
                   Essay
                 </button>
@@ -418,7 +418,7 @@ function QuestionEditor({ editing, setEditing, trainers, onSave }) {
                       className="glass-input flex-1 px-4 py-2.5"
                     />
                     {editing.options.length > 2 && (
-                      <button onClick={() => removeOption(i)} className="rounded-lg p-2 hover:bg-white/10 text-muted-foreground hover:text-destructive transition">
+                      <button onClick={() => removeOption(i)} className="rounded-lg p-2 hover:bg-foreground/10 text-muted-foreground hover:text-destructive transition">
                         <X className="h-4 w-4" />
                       </button>
                     )}
@@ -438,8 +438,8 @@ function QuestionEditor({ editing, setEditing, trainers, onSave }) {
         </div>
 
         <div className="flex justify-end gap-2 mt-6">
-          <button onClick={() => setEditing(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-white/10 transition">Cancel</button>
-          <button onClick={onSave} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-5 py-2.5 hover:opacity-90 transition">Save Question</button>
+          <button onClick={() => setEditing(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-foreground/10 transition">Cancel</button>
+          <button onClick={onSave} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-2.5 hover:opacity-90 transition">Save Question</button>
         </div>
       </GlassCard>
     </div>

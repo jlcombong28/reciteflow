@@ -142,7 +142,7 @@ export default function SessionSetup() {
             <button
               onClick={parseBulk}
               disabled={!rosterText.trim()}
-              className="mt-2 rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-40 transition px-4 py-2 text-sm font-medium"
+              className="mt-2 rounded-xl bg-foreground/10 hover:bg-foreground/15 disabled:opacity-40 transition px-4 py-2 text-sm font-medium"
             >
               Parse & Add
             </button>
@@ -157,16 +157,16 @@ export default function SessionSetup() {
                 placeholder="Participant name"
                 className="glass-input flex-1 px-4 py-2.5"
               />
-              <button onClick={addManual} className="rounded-xl bg-white/10 hover:bg-white/15 transition px-4 py-2.5 text-sm font-medium">Add</button>
+              <button onClick={addManual} className="rounded-xl bg-foreground/10 hover:bg-foreground/15 transition px-4 py-2.5 text-sm font-medium">Add</button>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
               {participants.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No participants yet.</p>
               ) : (
                 participants.map((p) => (
-                  <span key={p} className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 pl-3 pr-1.5 py-1 text-sm">
+                  <span key={p} className="inline-flex items-center gap-1.5 rounded-full bg-foreground/5 border border-foreground/10 pl-3 pr-1.5 py-1 text-sm">
                     {p}
-                    <button onClick={() => removeParticipant(p)} className="rounded-full hover:bg-white/10 p-0.5">
+                    <button onClick={() => removeParticipant(p)} className="rounded-full hover:bg-foreground/10 p-0.5">
                       <X className="h-3 w-3 text-muted-foreground" />
                     </button>
                   </span>
@@ -202,9 +202,9 @@ export default function SessionSetup() {
               <button
                 key={q.id}
                 onClick={() => toggleQuestion(q.id)}
-                className={`w-full text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition ${on ? 'border-primary bg-primary/10' : 'border-white/10 bg-white/5 hover:border-white/20'}`}
+                className={`w-full text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition ${on ? 'border-primary bg-primary/10' : 'border-foreground/10 bg-foreground/5 hover:border-foreground/20'}`}
               >
-                <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${on ? 'border-primary bg-primary text-slate-950' : 'border-white/20'}`}>
+                <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/20'}`}>
                   {on && <Check className="h-3.5 w-3.5" />}
                 </div>
                 <div className="flex-1">
@@ -224,9 +224,9 @@ export default function SessionSetup() {
           <label className="flex items-center gap-3 cursor-pointer">
             <button
               onClick={() => setTimerEnabled(!timerEnabled)}
-              className={`relative h-7 w-12 rounded-full transition ${timerEnabled ? 'bg-accent2' : 'bg-white/15'}`}
+              className={`relative h-7 w-12 rounded-full transition ${timerEnabled ? 'bg-accent2' : 'bg-foreground/15'}`}
             >
-              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${timerEnabled ? 'left-[1.375rem]' : 'left-0.5'}`} />
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-foreground transition-all ${timerEnabled ? 'left-[1.375rem]' : 'left-0.5'}`} />
             </button>
             <span className="text-sm font-medium">{timerEnabled ? 'Timer ON' : 'Timer OFF'}</span>
           </label>
@@ -252,7 +252,7 @@ export default function SessionSetup() {
       <div className="flex justify-end">
         <button
           onClick={startSession}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-bold px-7 py-3.5 hover:opacity-90 transition shadow-lg glow-primary text-lg"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-bold px-7 py-3.5 hover:opacity-90 transition shadow-lg glow-primary text-lg"
         >
           <Play className="h-5 w-5" /> Go Live
         </button>
@@ -264,7 +264,7 @@ export default function SessionSetup() {
 function StepHeader({ n, icon: Icon, title }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary/30 to-accent2/30 border border-white/10 flex items-center justify-center font-display font-bold text-sm">
+      <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary/30 to-accent2/30 border border-foreground/10 flex items-center justify-center font-display font-bold text-sm">
         {n}
       </div>
       <h2 className="font-display font-bold text-lg flex items-center gap-2">

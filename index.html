@@ -10,6 +10,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <meta name="description" content="ReciteFlow — a high-engagement live recitation & oral drill hub for facilitators. Spin the roulette, reveal the board, and grade hands-free with hotkeys." />
     <title>ReciteFlow — Live Recitation & Drill Hub</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('rf-theme') || 'light';
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

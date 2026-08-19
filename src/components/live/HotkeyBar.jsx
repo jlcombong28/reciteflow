@@ -15,10 +15,10 @@ export default function HotkeyBar({ activeQuestion, answerRevealed, onReveal, on
           key={k.key}
           onClick={k.onClick}
           disabled={k.disabled}
-          className={`glass rounded-xl p-3 flex flex-col items-center gap-1 border ${k.border} ${k.disabled ? 'opacity-30 cursor-not-allowed' : 'hover:bg-white/10 transition'}`}
+          className={`glass rounded-xl p-3 flex flex-col items-center gap-1 border ${k.border} ${k.disabled ? 'opacity-30 cursor-not-allowed' : 'hover:bg-foreground/10 transition'}`}
         >
           <span className={`flex items-center gap-1.5 font-display font-bold ${k.color}`}>
-            <kbd className="h-6 w-6 rounded-md bg-white/10 flex items-center justify-center text-sm">{k.key}</kbd>
+            <kbd className="h-6 w-6 rounded-md bg-foreground/10 flex items-center justify-center text-sm">{k.key}</kbd>
             <k.icon className="h-4 w-4" />
           </span>
           <span className="text-xs text-muted-foreground">{k.label}</span>

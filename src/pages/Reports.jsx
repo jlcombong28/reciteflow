@@ -33,7 +33,7 @@ export default function Reports() {
         </div>
         <button
           onClick={exportJSONBackup}
-          className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition"
+          className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition"
         >
           <DatabaseBackup className="h-4 w-4 text-primary" /> Backup All (JSON)
         </button>
@@ -52,7 +52,7 @@ export default function Reports() {
               </div>
             ) : (
               list.map((s) => (
-                <div key={s.id} className={`rounded-xl border px-3 py-3 cursor-pointer transition ${session?.id === s.id ? 'border-primary bg-primary/10' : 'border-white/10 bg-white/5 hover:bg-white/10'}`} onClick={() => setSelectedId(s.id)}>
+                <div key={s.id} className={`rounded-xl border px-3 py-3 cursor-pointer transition ${session?.id === s.id ? 'border-primary bg-primary/10' : 'border-foreground/10 bg-foreground/5 hover:bg-foreground/10'}`} onClick={() => setSelectedId(s.id)}>
                   <div className="flex items-center justify-between">
                     <p className="font-medium text-sm truncate">{s.batchName}</p>
                     <span className={`text-[10px] px-2 py-0.5 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
@@ -86,7 +86,7 @@ export default function Reports() {
                     <button
                       onClick={() => exportSessionReportExcel(session, records)}
                       disabled={records.length === 0}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-4 py-2.5 hover:opacity-90 disabled:opacity-40 transition text-sm"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-4 py-2.5 hover:opacity-90 disabled:opacity-40 transition text-sm"
                     >
                       <Download className="h-4 w-4" /> Export Excel
                     </button>
@@ -101,7 +101,7 @@ export default function Reports() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 bg-white/5">
+                      <tr className="border-b border-foreground/10 bg-foreground/5">
                         {['#', 'Participant', 'Question', 'Type', 'Status', 'Passes', 'Score', 'Time'].map((h) => (
                           <th key={h} className="text-left font-semibold text-muted-foreground px-4 py-3 whitespace-nowrap">{h}</th>
                         ))}
@@ -114,7 +114,7 @@ export default function Reports() {
                         </tr>
                       ) : (
                         records.map((r, i) => (
-                          <tr key={r.id || i} className="border-b border-white/5 hover:bg-white/5 transition">
+                          <tr key={r.id || i} className="border-b border-foreground/5 hover:bg-foreground/5 transition">
                             <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
                             <td className="px-4 py-3 font-medium">{r.participantName}</td>
                             <td className="px-4 py-3 text-muted-foreground max-w-xs truncate" title={r.questionText}>{r.questionText}</td>
@@ -170,7 +170,7 @@ function StatusBadge({ status }) {
 
 function SummaryCard({ label, value, tint }) {
   return (
-    <div className="rounded-xl bg-white/5 border border-white/10 p-4">
+    <div className="rounded-xl bg-foreground/5 border border-foreground/10 p-4">
       <p className={`font-display font-bold text-2xl ${tint}`}>{value}</p>
       <p className="text-xs text-muted-foreground mt-1">{label}</p>
     </div>

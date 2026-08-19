@@ -63,11 +63,11 @@ export default function QuestionDisplay({ question, revealed }) {
                   isCorrect
                     ? 'border-accent2 bg-accent2/15 glow-accent2 animate-pop'
                     : revealed
-                    ? 'border-white/10 bg-white/[0.03] opacity-60'
-                    : 'border-white/10 bg-white/5 hover:border-primary/40'
+                    ? 'border-foreground/10 bg-foreground/[0.03] opacity-60'
+                    : 'border-foreground/10 bg-foreground/5 hover:border-primary/40'
                 }`}
               >
-                <span className="h-7 w-7 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold font-display">
+                <span className="h-7 w-7 shrink-0 rounded-lg bg-foreground/10 flex items-center justify-center text-sm font-bold font-display">
                   {String.fromCharCode(65 + i)}
                 </span>
                 <span className="font-medium">{opt}</span>

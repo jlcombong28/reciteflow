@@ -49,7 +49,7 @@ function SessionPicker({ sessions }) {
         <GlassCard className="p-12 text-center">
           <Radio className="h-10 w-10 mx-auto mb-4 text-muted-foreground/40" />
           <p className="text-muted-foreground">No sessions yet.</p>
-          <Link to="/session-setup" className="inline-flex items-center gap-2 mt-4 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-5 py-2.5 hover:opacity-90 transition">
+          <Link to="/session-setup" className="inline-flex items-center gap-2 mt-4 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-2.5 hover:opacity-90 transition">
             <Play className="h-4 w-4" /> Set up a session
           </Link>
         </GlassCard>
@@ -57,7 +57,7 @@ function SessionPicker({ sessions }) {
         <div className="grid md:grid-cols-2 gap-4">
           {list.map((s) => (
             <Link key={s.id} to={`/live/${s.id}`}>
-              <GlassCard className="p-5 hover:bg-white/10 transition group h-full">
+              <GlassCard className="p-5 hover:bg-foreground/10 transition group h-full">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-display font-bold text-lg">{s.batchName}</p>
@@ -283,7 +283,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       <div className="flex items-center gap-3">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 rounded-xl glass px-3.5 py-2.5 text-sm font-medium hover:bg-white/10 transition shrink-0"
+          className="inline-flex items-center gap-2 rounded-xl glass px-3.5 py-2.5 text-sm font-medium hover:bg-foreground/10 transition shrink-0"
         >
           <Home className="h-4 w-4 text-accent2" /> Home
         </Link>
@@ -335,7 +335,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
             </GlassCard>
           ) : (
             <GlassCard className="p-10 min-h-[340px] flex flex-col items-center justify-center text-center text-muted-foreground">
-              <div className="h-14 w-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+              <div className="h-14 w-14 rounded-2xl bg-foreground/5 border border-foreground/10 flex items-center justify-center mb-4">
                 <Hash className="h-7 w-7 text-primary/60" />
               </div>
               <p className="font-display font-semibold text-foreground">Select a number from the board</p>
@@ -353,10 +353,10 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
                 <p className="text-[11px] text-muted-foreground mt-0.5">{session.batchName} \u00b7 {session.trainerName}</p>
               </div>
               <div className="flex gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-foreground/5 border border-foreground/10 px-2 py-1 text-[11px]">
                   <Users className="h-3 w-3 text-primary" /> {eligiblePool.length}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2 py-1 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-foreground/5 border border-foreground/10 px-2 py-1 text-[11px]">
                   <CheckCircle2 className="h-3 w-3 text-accent2" /> {completedCount}/{totalQuestions}
                 </span>
               </div>
@@ -387,10 +387,10 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
               disabled={phase !== 'revealed'}
               className={`relative h-20 w-20 sm:h-24 sm:w-24 rounded-full flex flex-col items-center justify-center font-display font-bold transition-all shrink-0 ${
                 phase === 'revealed'
-                  ? 'bg-gradient-to-br from-primary to-accent2 text-slate-950 glow-primary animate-pulse-glow hover:scale-105'
+                  ? 'bg-gradient-to-br from-primary to-accent2 text-primary-foreground glow-primary animate-pulse-glow hover:scale-105'
                   : phase === 'spinning'
-                  ? 'bg-white/10 text-primary'
-                  : 'bg-white/5 text-muted-foreground/40 cursor-not-allowed'
+                  ? 'bg-foreground/10 text-primary'
+                  : 'bg-foreground/5 text-muted-foreground/40 cursor-not-allowed'
               }`}
             >
               {phase === 'spinning' ? (
@@ -406,7 +406,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         </div>
 
         {/* UP NEXT bar */}
-        <div className="mt-4 rounded-xl bg-white/5 border border-white/10 px-4 py-3 flex items-center justify-between gap-3">
+        <div className="mt-4 rounded-xl bg-foreground/5 border border-foreground/10 px-4 py-3 flex items-center justify-between gap-3">
           <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground flex items-center gap-1.5">
             <ChevronRight className="h-3.5 w-3.5 text-accent2" /> Up Next
           </span>

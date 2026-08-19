@@ -5,6 +5,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
+import { ThemeProvider } from '@/lib/ThemeContext';
 import ScrollToTop from './components/ScrollToTop';
 import Layout from '@/components/Layout';
 import { ensureSeed } from '@/lib/seed';
@@ -23,7 +24,8 @@ function App() {
 
   return (
     <AuthProvider>
-      <QueryClientProvider client={queryClientInstance}>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClientInstance}>
         <Router>
           <ScrollToTop />
           <Layout>
@@ -40,7 +42,8 @@ function App() {
           </Layout>
         </Router>
         <Toaster />
-      </QueryClientProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
     </AuthProvider>
   )
 }

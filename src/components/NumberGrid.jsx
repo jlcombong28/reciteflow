@@ -15,15 +15,15 @@ export default function NumberGrid({ questions, doneMap, activeId, onSelect }) {
         const isDone = doneMap[q.id];
         const isActive = activeId === q.id && !isDone;
         let cls = 'border-primary/40 text-primary hover:border-primary hover:glow-primary';
-        if (isActive) cls = 'border-primary text-slate-950 bg-primary animate-pulse-glow';
-        else if (isDone) cls = 'border-white/5 text-muted-foreground/40 bg-white/[0.02]';
+        if (isActive) cls = 'border-primary text-primary-foreground bg-primary animate-pulse-glow';
+        else if (isDone) cls = 'border-foreground/5 text-muted-foreground/40 bg-foreground/[0.02]';
 
         return (
           <button
             key={q.id}
             disabled={isDone}
             onClick={() => onSelect(q, i)}
-            className={`relative aspect-square rounded-xl border bg-white/5 backdrop-blur-md transition-all duration-200 flex flex-col items-center justify-center font-display font-bold text-lg ${cls} ${
+            className={`relative aspect-square rounded-xl border bg-foreground/5 backdrop-blur-md transition-all duration-200 flex flex-col items-center justify-center font-display font-bold text-lg ${cls} ${
               !isDone && !isActive ? 'hover:scale-105' : ''
             } ${isDone ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >

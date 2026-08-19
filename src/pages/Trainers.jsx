@@ -64,7 +64,7 @@ export default function Trainers() {
           />
           <button
             onClick={addTrainer}
-            className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-5 hover:opacity-90 transition flex items-center gap-2"
+            className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 hover:opacity-90 transition flex items-center gap-2"
           >
             <UserPlus className="h-4 w-4" /> Add
           </button>
@@ -84,7 +84,7 @@ export default function Trainers() {
         ) : (
           <div className="space-y-2">
             {trainers.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-3">
+              <div key={t.id} className="flex items-center justify-between rounded-xl bg-foreground/5 px-4 py-3">
                 {editingId === t.id ? (
                   <div className="flex items-center gap-2 flex-1">
                     <input
@@ -100,7 +100,7 @@ export default function Trainers() {
                     <button onClick={() => saveEdit(t.id)} className="rounded-lg bg-accent2/20 text-accent2 px-3 py-2 text-sm hover:bg-accent2/30 transition">
                       Save
                     </button>
-                    <button onClick={() => setEditingId(null)} className="rounded-lg bg-white/5 px-3 py-2 text-sm hover:bg-white/10 transition">
+                    <button onClick={() => setEditingId(null)} className="rounded-lg bg-foreground/5 px-3 py-2 text-sm hover:bg-foreground/10 transition">
                       <X className="h-4 w-4" />
                     </button>
                   </div>
@@ -121,13 +121,13 @@ export default function Trainers() {
                           setEditingId(t.id);
                           setEditName(t.name);
                         }}
-                        className="rounded-lg p-2 hover:bg-white/10 transition text-muted-foreground hover:text-primary"
+                        className="rounded-lg p-2 hover:bg-foreground/10 transition text-muted-foreground hover:text-primary"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button
                         onClick={() => removeTrainer(t.id)}
-                        className="rounded-lg p-2 hover:bg-white/10 transition text-muted-foreground hover:text-destructive"
+                        className="rounded-lg p-2 hover:bg-foreground/10 transition text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

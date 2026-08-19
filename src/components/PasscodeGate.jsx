@@ -39,7 +39,7 @@ export default function PasscodeGate({ onSuccess, title = 'Admin Access', descri
           {error && <p className="text-destructive text-xs">Incorrect passcode. Try 0000.</p>}
           <button
             type="submit"
-            className="w-full rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold py-3 hover:opacity-90 transition flex items-center justify-center gap-2"
+            className="w-full rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold py-3 hover:opacity-90 transition flex items-center justify-center gap-2"
           >
             <ShieldCheck className="h-4 w-4" /> Unlock
           </button>

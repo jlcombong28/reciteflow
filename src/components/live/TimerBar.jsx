@@ -18,7 +18,7 @@ export default function TimerBar({ secondsLeft, total, running, enabled }) {
         <span className="flex items-center gap-1.5 text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Timer</span>
         <span className="font-display font-bold" style={{ color }}>{Math.max(0, secondsLeft)}s</span>
       </div>
-      <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
+      <div className="h-2.5 rounded-full bg-foreground/10 overflow-hidden">
         <div
           className="h-full rounded-full transition-[width] duration-1000 ease-linear"
           style={{ width: `${pct}%`, background: color, boxShadow: danger || expired ? `0 0 10px ${color}` : 'none' }}

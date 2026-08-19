@@ -4,41 +4,41 @@
 
 @layer base {
   :root {
-    --background: 222 39% 7%;
-    --foreground: 210 20% 98%;
-    --card: 222 34% 11%;
-    --card-foreground: 210 20% 98%;
-    --popover: 222 34% 11%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 199 89% 48%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 199 89% 48%;
-    --accent-foreground: 222 47% 11%;
-    --accent2: 84 81% 54%;
-    --success: 142 71% 45%;
-    --success-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 20% 98%;
-    --border: 215 28% 20%;
-    --input: 215 28% 20%;
-    --ring: 199 89% 48%;
+    --background: 205 100% 97%;
+    --foreground: 224 70% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 70% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 224 70% 16%;
+    --primary: 224 76% 28%;
+    --primary-foreground: 210 80% 98%;
+    --secondary: 205 40% 92%;
+    --secondary-foreground: 224 60% 20%;
+    --muted: 205 30% 93%;
+    --muted-foreground: 215 20% 42%;
+    --accent: 224 76% 28%;
+    --accent-foreground: 210 80% 98%;
+    --accent2: 142 60% 36%;
+    --success: 142 60% 36%;
+    --success-foreground: 0 0% 100%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 30% 86%;
+    --input: 214 30% 86%;
+    --ring: 224 76% 28%;
     --radius: 0.9rem;
     --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sidebar-background: 222 41% 9%;
-    --sidebar-foreground: 210 20% 80%;
-    --sidebar-primary: 199 89% 48%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 33% 15%;
-    --sidebar-accent-foreground: 210 20% 98%;
-    --sidebar-border: 215 28% 18%;
-    --sidebar-ring: 199 89% 48%;
+    --sidebar-background: 205 60% 98%;
+    --sidebar-foreground: 224 50% 24%;
+    --sidebar-primary: 224 76% 28%;
+    --sidebar-primary-foreground: 210 80% 98%;
+    --sidebar-accent: 205 40% 93%;
+    --sidebar-accent-foreground: 224 60% 20%;
+    --sidebar-border: 214 30% 86%;
+    --sidebar-ring: 224 76% 28%;
   }
 
   .dark {
@@ -87,12 +87,17 @@
   body {
     @apply text-foreground font-body;
     background-color: hsl(var(--background));
+    background-image: linear-gradient(180deg, hsl(205 90% 88%) 0%, hsl(210 60% 96%) 45%, hsl(0 0% 100%) 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  .dark body {
+    background-color: hsl(var(--background));
     background-image:
       radial-gradient(900px circle at 12% -5%, rgba(56, 189, 248, 0.12), transparent 45%),
       radial-gradient(800px circle at 95% 0%, rgba(163, 230, 53, 0.08), transparent 40%),
       radial-gradient(700px circle at 50% 120%, rgba(56, 189, 248, 0.08), transparent 50%);
-    background-attachment: fixed;
-    min-height: 100vh;
   }
 
   ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -108,13 +113,31 @@
 
 @layer components {
   .glass {
-    @apply backdrop-blur-md bg-white/5 border border-white/10 shadow-2xl;
+    @apply backdrop-blur-md border shadow-2xl;
+    background-color: rgba(255, 255, 255, 0.6);
+    border-color: rgba(15, 23, 42, 0.08);
+  }
+  .dark .glass {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
   }
   .glass-strong {
-    @apply backdrop-blur-xl bg-white/[0.07] border border-white/15 shadow-2xl;
+    @apply backdrop-blur-xl border shadow-2xl;
+    background-color: rgba(255, 255, 255, 0.72);
+    border-color: rgba(15, 23, 42, 0.1);
+  }
+  .dark .glass-strong {
+    background-color: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.15);
   }
   .glass-input {
-    @apply bg-white/5 border border-white/10 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all rounded-xl text-foreground placeholder:text-muted-foreground;
+    @apply border transition-all rounded-xl text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:ring-2 focus:ring-primary/20;
+    background-color: rgba(255, 255, 255, 0.7);
+    border-color: rgba(15, 23, 42, 0.12);
+  }
+  .dark .glass-input {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
   }
   .text-gradient {
     background: linear-gradient(100deg, hsl(var(--primary)) 0%, hsl(var(--accent2)) 100%);
