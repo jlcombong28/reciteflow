@@ -9,6 +9,7 @@ import NumberGrid from '@/components/NumberGrid';
 import QuestionDisplay from '@/components/QuestionDisplay';
 import TimerBar from '@/components/live/TimerBar';
 import FooterName from '@/components/live/FooterName';
+import NomineeTray from '@/components/live/NomineeTray';
 import HotkeyBar from '@/components/live/HotkeyBar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useHotkeys } from '@/hooks/useHotkeys';
@@ -81,11 +82,14 @@ function SessionPicker({ sessions }) {
   );
 }
 
-function pickRandom(pool, exclude) {
-  const src = pool.filter((n) => n !== exclude);
-  const s = src.length ? src : pool;
-  if (!s.length) return null;
-  return s[Math.floor(Math.random() * s.length)];
+function sampleNominees(pool, count = 3) {
+  const src = [...pool];
+  const out = [];
+  for (let i = 0; i < count && src.length; i++) {
+    const idx = Math.floor(Math.random() * src.length);
+    out.push(src.splice(idx, 1)[0]);
+  }
+  return out;
 }
 
 function Stage({ session, sessions, setSessions, questions, navigate }) {
@@ -98,7 +102,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [phase, setPhase] = useState('idle'); // idle | revealed | spinning | active | resolving
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [currentTrainee, setCurrentTrainee] = useState(null);
-  const [upNext, setUpNext] = useState('');
+  const [nominees, setNominees] = useState([]);
+  const [winnerIndex, setWinnerIndex] = useState(null);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [shake, setShake] = useState(false);
   const [notice, setNotice] = useState('');
@@ -136,24 +141,29 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     );
   };
 
-  const startSpin = (exclude = null) => {
-    if (!eligiblePool.length) {
+  const startBattle = () => {
+    if (phase !== 'revealed') return;
+    if (!eligiblePool.length || !nominees.length) {
       setNotice('All trainees have been called! End the session or reset the pool.');
       return;
     }
     setNotice('');
+    setWinnerIndex(Math.floor(Math.random() * nominees.length));
     setPhase('spinning');
     timer.stop();
+  };
 
-    spinTimeout.current = setTimeout(() => {
-      const picked = pickRandom(eligiblePool, exclude);
-      setCurrentTrainee(picked);
-      setUpNext(pickRandom(eligiblePool, picked) || '');
+  // Called by NomineeTray once the decelerating bounce completes.
+  const onLocked = () => {
+    const winner = nominees[winnerIndex];
+    if (!winner) return;
+    setCurrentTrainee(winner);
+    setPhase('locking');
+    confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 }, colors: ['#A3E635', '#38BDF8', '#4ADE80', '#ffffff'] });
+    setTimeout(() => {
       setPhase('active');
-      if (session.timerEnabled) {
-        timer.restart(session.timerDuration);
-      }
-    }, 3000);
+      if (session.timerEnabled) timer.restart(session.timerDuration);
+    }, 1200);
   };
 
   // tile click only reveals the question (no auto-spin)
@@ -163,15 +173,13 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setCurrentTrainee(null);
     setAnswerRevealed(false);
     setResolveKind(null);
-    setUpNext(pickRandom(eligiblePool, null) || '');
+    setWinnerIndex(null);
+    setNominees(sampleNominees(eligiblePool, 3));
     if (session.timerEnabled) timer.reset(session.timerDuration);
     setPhase('revealed');
   };
 
-  const pressRandomizer = () => {
-    if (phase !== 'revealed') return;
-    startSpin();
-  };
+  const pressRandomizer = () => startBattle();
 
   const makeRecord = (status, score) => ({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -203,7 +211,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setPhase('idle');
       setActiveQuestion(null);
       setCurrentTrainee(null);
-      setUpNext('');
+      setNominees([]);
+      setWinnerIndex(null);
       setResolveKind(null);
     }, 1100);
   };
@@ -221,7 +230,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setTimeout(() => {
       setShake(false);
       setCurrentTrainee(null);
-      setUpNext(pickRandom(eligiblePool, null) || '');
+      setWinnerIndex(null);
+      setNominees(sampleNominees(eligiblePool, 3));
       setResolveKind(null);
       if (session.timerEnabled) timer.reset(session.timerDuration);
       setPhase('revealed'); // tile stays open, ready for another spin
@@ -237,8 +247,11 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setPassCounts(newPass);
     setRecords(newRecords);
     persistAll({ records: newRecords, passCounts: newPass });
-    // immediately re-spin for a new trainee on the same question
-    startSpin(currentTrainee);
+    // return to revealed with a fresh nominee trio (trainee stays in pool)
+    setCurrentTrainee(null);
+    setWinnerIndex(null);
+    setNominees(sampleNominees(eligiblePool, 3));
+    setPhase('revealed');
   };
 
   const revealAnswer = () => {
@@ -252,8 +265,9 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       c: onCorrect,
       x: onWrong,
       p: onPass,
+      ' ': startBattle,
     },
-    phase === 'active'
+    phase === 'revealed' || phase === 'active'
   );
 
   const endSession = () => {
@@ -374,9 +388,9 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
             <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-1.5">Current Trainee</p>
             <FooterName
               names={eligiblePool.length ? eligiblePool : session.participantNames}
-              spinning={phase === 'spinning'}
+              spinning={false}
               result={currentTrainee}
-              placeholder={phase === 'revealed' ? 'Press the Randomizer' : phase === 'idle' ? 'Awaiting selection' : '\u2014'}
+              placeholder={phase === 'spinning' ? 'Battle in progress\u2026' : phase === 'revealed' ? 'Press the Randomizer' : phase === 'idle' ? 'Awaiting selection' : '\u2014'}
             />
           </div>
 
@@ -405,15 +419,18 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
           </div>
         </div>
 
-        {/* UP NEXT bar */}
-        <div className="mt-4 rounded-xl bg-foreground/5 border border-foreground/10 px-4 py-3 flex items-center justify-between gap-3">
-          <span className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground flex items-center gap-1.5">
-            <ChevronRight className="h-3.5 w-3.5 text-accent2" /> Up Next
-          </span>
-          <span className={`font-display font-bold ${upNext ? 'text-accent2' : 'text-muted-foreground/40'}`}>
-            {upNext || '\u2014'}
-          </span>
-        </div>
+        {/* NOMINEE TRAY */}
+        {['revealed', 'spinning', 'locking'].includes(phase) && nominees.length > 0 && (
+          <div className="mt-4">
+            <NomineeTray
+              nominees={nominees}
+              spinning={phase === 'spinning'}
+              winnerIndex={winnerIndex}
+              locked={phase === 'locking'}
+              onLocked={onLocked}
+            />
+          </div>
+        )}
       </GlassCard>
     </div>
   );
