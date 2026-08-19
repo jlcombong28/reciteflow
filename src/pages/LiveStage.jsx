@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices,
 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import NumberGrid from '@/components/NumberGrid';
@@ -111,9 +111,33 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [doneMap, setDoneMap] = useState(live.doneMap || {});
   const [passCounts, setPassCounts] = useState(live.passCounts || {});
   const [records, setRecords] = useState(session.records || []);
+  const [qSpinning, setQSpinning] = useState(false);
+  const [sweepId, setSweepId] = useState(null);
+  const [lockedId, setLockedId] = useState(null);
 
   const timer = useTimer();
   const spinTimeout = useRef(null);
+  const qAudioCtx = useRef(null);
+
+  const playTick = (freq = 880, dur = 0.03) => {
+    try {
+      if (!qAudioCtx.current) qAudioCtx.current = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = qAudioCtx.current;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + dur);
+    } catch {
+      /* audio not available */
+    }
+  };
+  const onTick = () => playTick(880);
+  const onLock = () => playTick(180, 0.3);
 
   // initialize timer bar to full duration
   useEffect(() => {
@@ -163,9 +187,9 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     }, 1200);
   };
 
-  // tile click only reveals the question (no auto-spin)
-  const selectTile = (q) => {
-    if (doneMap[q.id] || phase !== 'idle') return;
+  // reveal a question tile (shared by manual click + auto-picker)
+  const openQuestion = (q) => {
+    if (doneMap[q.id]) return;
     setActiveQuestion(q);
     setCurrentTrainee(null);
     setAnswerRevealed(false);
@@ -173,6 +197,49 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setNominees(sampleNominees(eligiblePool, 3));
     if (session.timerEnabled) timer.reset(session.timerDuration);
     setPhase('revealed');
+  };
+
+  // tile click only reveals the question (no auto-spin)
+  const selectTile = (q) => {
+    if (phase !== 'idle' || qSpinning) return;
+    openQuestion(q);
+  };
+
+  // Question Matrix Roulette — decelerating sweep then auto-open
+  const pickRandomQuestion = () => {
+    if (phase !== 'idle' || qSpinning) return;
+    const avail = sessionQuestions.filter((q) => !doneMap[q.id]);
+    if (!avail.length) return;
+    setQSpinning(true);
+    setNotice('');
+    const target = avail[Math.floor(Math.random() * avail.length)];
+
+    const steps = 16;
+    const delays = Array.from({ length: steps }, (_, i) =>
+      Math.round(50 + (450 - 50) * Math.pow(i / (steps - 1), 2))
+    );
+    let step = 0;
+
+    const run = () => {
+      if (step >= steps) {
+        setSweepId(null);
+        setLockedId(target.id);
+        onLock();
+        confetti({ particleCount: 80, spread: 70, origin: { y: 0.4 }, colors: ['#A3E635', '#38BDF8', '#ffffff'] });
+        setTimeout(() => {
+          setQSpinning(false);
+          setLockedId(null);
+          openQuestion(target);
+        }, 500);
+        return;
+      }
+      const hop = avail[Math.floor(Math.random() * avail.length)];
+      setSweepId(hop.id);
+      onTick();
+      step += 1;
+      setTimeout(run, delays[step - 1]);
+    };
+    run();
   };
 
   const pressRandomizer = () => startBattle();
@@ -259,8 +326,9 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       x: onWrong,
       p: onPass,
       ' ': startBattle,
+      r: pickRandomQuestion,
     },
-    phase === 'revealed' || phase === 'active'
+    phase === 'idle' || phase === 'revealed' || phase === 'active'
   );
 
   const endSession = () => {
@@ -368,7 +436,22 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
                 </span>
               </div>
             </div>
-            <NumberGrid questions={sessionQuestions} doneMap={doneMap} activeId={activeQuestion?.id} onSelect={selectTile} />
+            <button
+              onClick={pickRandomQuestion}
+              disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
+              className="w-full mb-4 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-sky-500 to-accent2 text-white hover:opacity-90"
+            >
+              <Dices className="h-4 w-4" /> {qSpinning ? 'Spinning\u2026' : 'Pick Random Question'} <kbd className="ml-1 text-[10px] opacity-70">R</kbd>
+            </button>
+            <NumberGrid
+              questions={sessionQuestions}
+              doneMap={doneMap}
+              activeId={activeQuestion?.id}
+              sweepId={sweepId}
+              lockedId={lockedId}
+              interactive={!qSpinning}
+              onSelect={selectTile}
+            />
           </GlassCard>
         </div>
       </div>
