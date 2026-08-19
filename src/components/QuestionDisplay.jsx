@@ -1,17 +1,72 @@
+import { useRef, useState, useLayoutEffect, useEffect } from 'react';
 import { Lightbulb, PenLine } from 'lucide-react';
 
-function fontSizeFor(text) {
-  const len = (text || '').length;
-  if (len < 60) return 'text-3xl md:text-4xl';
-  if (len < 120) return 'text-2xl md:text-3xl';
-  if (len < 220) return 'text-xl md:text-2xl';
-  return 'text-lg md:text-xl';
+const MIN_FONT = 16; // px floor for legibility
+const MAX_FONT = 44; // px ceiling
+
+/**
+ * Measures the available space and picks the largest font size (between
+ * MIN_FONT and MAX_FONT) that lets the text fit within its container without
+ * clipping. Re-runs on container resize and when the text changes.
+ */
+function useAutoFit(text, deps = []) {
+  const containerRef = useRef(null);
+  const textRef = useRef(null);
+  const [fontSize, setFontSize] = useState(MAX_FONT);
+
+  const fit = () => {
+    const el = textRef.current;
+    const box = containerRef.current;
+    if (!el || !box) return;
+    // Reset to inline auto so measurement reflects natural content size.
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'normal';
+
+    const availH = box.clientHeight;
+    const availW = box.clientWidth;
+
+    let lo = MIN_FONT;
+    let hi = MAX_FONT;
+    let best = MIN_FONT;
+    // Binary search for the largest size that fits.
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      el.style.fontSize = `${mid}px`;
+      // scrollHeight accounts for wrapping; check horizontal overflow too.
+      if (el.scrollHeight <= availH && el.scrollWidth <= availW) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    el.style.fontSize = `${best}px`;
+    setFontSize(best);
+  };
+
+  useLayoutEffect(() => {
+    fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, ...deps]);
+
+  useEffect(() => {
+    const box = containerRef.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(box);
+    return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return { containerRef, textRef, fontSize };
 }
 
 export default function QuestionDisplay({ question, revealed }) {
+  const isEssay = question?.type === 'essay';
+  const { containerRef, textRef, fontSize } = useAutoFit(question?.text, [question?.id, isEssay]);
+
   if (!question) return null;
 
-  const isEssay = question.type === 'essay';
   const options = question.options || [];
   const isTrueFalse = options.length === 2;
   const gridCols =
@@ -39,20 +94,18 @@ export default function QuestionDisplay({ question, revealed }) {
         )}
       </div>
 
-      <p className={`font-display font-semibold leading-snug ${fontSizeFor(question.text)}`}>{question.text}</p>
+      {/* Auto-fitting question text */}
+      <div ref={containerRef} className="w-full" style={{ minHeight: '1.5em' }}>
+        <p
+          ref={textRef}
+          className="font-display font-semibold leading-snug"
+          style={{ fontSize: `${fontSize}px` }}
+        >
+          {question.text}
+        </p>
+      </div>
 
-      {isEssay ? (
-        <div className="mt-6">
-          <div className="glass rounded-xl p-5 border-l-4 border-l-accent2">
-            <div className="flex items-center gap-2 text-accent2 text-xs uppercase tracking-wider mb-2">
-              <PenLine className="h-3.5 w-3.5" /> Open-Ended Prompt
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Trainee responds orally. Facilitator evaluates depth, accuracy, and clarity. No answer key to reveal.
-            </p>
-          </div>
-        </div>
-      ) : (
+      {isEssay ? null : (
         <div className={`mt-6 grid ${gridCols} gap-3`}>
           {options.map((opt, i) => {
             const isCorrect = revealed && opt === question.correctAnswer;
