@@ -213,6 +213,19 @@ function TabBtn({ active, onClick, icon: Icon, label }) {
 function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   const [name, setName] = useState('');
   const [selected, setSelected] = useState([]);
+  const [filter, setFilter] = useState('');
+
+  const filtered = questions.filter((q) => {
+    const f = filter.trim().toLowerCase();
+    if (!f) return true;
+    return (
+      q.text.toLowerCase().includes(f) ||
+      (q.type === 'essay' ? 'essay' : 'mc').includes(f) ||
+      (q.authorTrainerName || '').toLowerCase().includes(f)
+    );
+  });
+  const selectAllFiltered = () => setSelected(Array.from(new Set([...selected, ...filtered.map((q) => q.id)])));
+  const clearAll = () => setSelected([]);
 
   const openNew = () => {
     setName('');
@@ -288,9 +301,22 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
         placeholder="Set name (e.g. Module 1 Review)"
         className="glass-input w-full px-4 py-2.5 mb-4"
       />
-      <p className="text-sm text-muted-foreground mb-2">Toggle questions to include:</p>
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter questions…"
+          className="glass-input flex-1 min-w-[160px] px-3 py-2 text-sm"
+        />
+        <button onClick={selectAllFiltered} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Select all</button>
+        <button onClick={clearAll} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Clear</button>
+        <span className="text-xs text-muted-foreground ml-auto">{selected.length} selected</span>
+      </div>
       <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-        {questions.map((q) => {
+        {filtered.length === 0 && (
+          <p className="text-center text-sm text-muted-foreground py-8">No questions match your filter.</p>
+        )}
+        {filtered.map((q) => {
           const on = selected.includes(q.id);
           return (
             <button
