@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { Library, Plus, Pencil, Trash2, X, Layers, Check, PenLine, ListChecks } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Library, Plus, Pencil, Trash2, X, Layers, Check, PenLine, ListChecks, FileDown, Upload } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useToast } from '@/components/ui/use-toast';
 import { uid } from '@/lib/seed';
+import { downloadQuestionTemplate, parseQuestionsFromFile } from '@/lib/questionImport';
 
 const EMPTY = {
   text: '',
@@ -19,6 +21,31 @@ export default function QuestionBank() {
   const [filter, setFilter] = useState('all'); // all | mc | essay
   const [tab, setTab] = useState('questions'); // questions | sets
   const [setEditor, setSetEditor] = useState(null);
+  const { toast } = useToast();
+  const fileRef = useRef(null);
+  const [importing, setImporting] = useState(false);
+
+  const onImportClick = () => fileRef.current?.click();
+
+  const onFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImporting(true);
+    try {
+      const parsed = await parseQuestionsFromFile(file, trainers[0]?.name || 'Imported');
+      if (!parsed.length) {
+        toast({ title: 'No questions found', description: 'The file had no valid question rows.', variant: 'destructive' });
+        return;
+      }
+      setQuestions([...questions, ...parsed]);
+      toast({ title: `Imported ${parsed.length} question${parsed.length === 1 ? '' : 's'}`, description: 'Added to your Question Bank.' });
+    } catch (err) {
+      toast({ title: 'Import failed', description: err?.message || 'Could not read the file.', variant: 'destructive' });
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const openNew = () => setEditing({ ...EMPTY, authorTrainerName: trainers[0]?.name || '', id: null });
   const openEdit = (q) =>
@@ -61,12 +88,28 @@ export default function QuestionBank() {
           <h1 className="font-display font-extrabold text-2xl md:text-3xl tracking-tight">Question Bank</h1>
           <p className="text-muted-foreground mt-1 text-sm">Shared repository \u2014 every item shows its author.</p>
         </div>
-        <button
-          onClick={openNew}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-4 py-2.5 hover:opacity-90 transition"
-        >
-          <Plus className="h-4 w-4" /> New Question
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={downloadQuestionTemplate}
+            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition"
+          >
+            <FileDown className="h-4 w-4 text-primary" /> Template
+          </button>
+          <button
+            onClick={onImportClick}
+            disabled={importing}
+            className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-white/10 transition disabled:opacity-50"
+          >
+            <Upload className="h-4 w-4 text-accent2" /> {importing ? 'Importing…' : 'Import Excel'}
+          </button>
+          <button
+            onClick={openNew}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-slate-950 font-semibold px-4 py-2.5 hover:opacity-90 transition"
+          >
+            <Plus className="h-4 w-4" /> New Question
+          </button>
+          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFileChange} />
+        </div>
       </div>
 
       <div className="flex gap-1 glass rounded-xl p-1 w-fit">
