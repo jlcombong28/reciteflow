@@ -1,6 +1,7 @@
-import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -12,19 +13,39 @@ const NAV = [
 ];
 
 export default function Layout({ children }) {
+  const { pathname } = useLocation();
+  const isLive = pathname.startsWith('/live');
+  const [collapsed, setCollapsed] = useLocalStorage('rf-sidebar-collapsed', false);
+
+  // Fullscreen on the Live Stage — no sidebar, no top bar.
+  if (isLive) {
+    return (
+      <div className="min-h-screen">
+        <main className="w-full">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 md:py-9">{children}</div>
+        </main>
+      </div>
+    );
+  }
+
+  const sideWidth = collapsed ? 'w-[76px]' : 'w-60';
+  const mainPad = collapsed ? 'md:pl-[76px]' : 'md:pl-60';
+
   return (
     <div className="min-h-screen">
-      {/* Desktop sidebar */}
-      <aside className="hidden md:flex flex-col fixed inset-y-0 left-0 w-60 glass border-r border-foreground/10 z-30">
-        <div className="px-6 pt-7 pb-6">
+      {/* Desktop sidebar (collapsible) */}
+      <aside className={`hidden md:flex flex-col fixed inset-y-0 left-0 ${sideWidth} glass border-r border-foreground/10 z-30 transition-[width] duration-200`}>
+        <div className={`pt-7 pb-6 ${collapsed ? 'px-4 flex justify-center' : 'px-6'}`}>
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-accent2 flex items-center justify-center shadow-lg glow-primary">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-accent2 flex items-center justify-center shadow-lg glow-primary shrink-0">
               <Radio className="h-5 w-5 text-primary-foreground" />
             </div>
-            <div>
-              <p className="font-display font-bold text-lg leading-none tracking-tight">Recite<span className="text-gradient">Flow</span></p>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-1">Live Drill Hub</p>
-            </div>
+            {!collapsed && (
+              <div>
+                <p className="font-display font-bold text-lg leading-none tracking-tight">Recite<span className="text-gradient">Flow</span></p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-1">Live Drill Hub</p>
+              </div>
+            )}
           </div>
         </div>
         <nav className="flex-1 px-3 space-y-1">
@@ -33,8 +54,9 @@ export default function Layout({ children }) {
               key={item.to}
               to={item.to}
               end={item.end}
+              title={collapsed ? item.label : undefined}
               className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${collapsed ? 'justify-center' : ''} ${
                   isActive
                     ? 'bg-foreground/10 text-foreground shadow-inner'
                     : 'text-muted-foreground hover:text-foreground hover:bg-foreground/5'
@@ -42,17 +64,26 @@ export default function Layout({ children }) {
               }
             >
               <item.icon className="h-4.5 w-4.5 shrink-0" />
-              <span>{item.label}</span>
+              {!collapsed && <span>{item.label}</span>}
             </NavLink>
           ))}
         </nav>
         <div className="p-4 space-y-3">
-          <ThemeToggle className="w-full justify-center" />
-          <div className="glass rounded-xl p-3 text-[11px] text-muted-foreground leading-relaxed">
-            <p className="text-foreground font-semibold mb-1">Hotkeys</p>
-            <p><kbd className="text-primary">1</kbd> Reveal \u00b7 <kbd className="text-accent2">C</kbd> Correct</p>
-            <p><kbd className="text-destructive">X</kbd> Wrong \u00b7 <kbd className="text-yellow-300">P</kbd> Pass</p>
-          </div>
+          <ThemeToggle className="w-full justify-center" showLabel={!collapsed} />
+          {!collapsed && (
+            <div className="glass rounded-xl p-3 text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-foreground font-semibold mb-1">Hotkeys</p>
+              <p><kbd className="text-primary">1</kbd> Reveal \u00b7 <kbd className="text-accent2">C</kbd> Correct</p>
+              <p><kbd className="text-destructive">X</kbd> Wrong \u00b7 <kbd className="text-yellow-300">P</kbd> Pass</p>
+            </div>
+          )}
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-foreground/10 transition"
+          >
+            {collapsed ? <ChevronsRight className="h-4 w-4" /> : <><ChevronsLeft className="h-4 w-4" /> Collapse</>}
+          </button>
         </div>
       </aside>
 
@@ -86,7 +117,7 @@ export default function Layout({ children }) {
         </nav>
       </header>
 
-      <main className="md:pl-60">
+      <main className={mainPad}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 md:py-9">{children}</div>
       </main>
     </div>
