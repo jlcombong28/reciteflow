@@ -24,7 +24,7 @@ export default function QuestionCanvas({ question, revealed }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const { containerRef, textRef, baseFont } = useAutoFitText(question?.text, [question?.id, isEssay]);
+  const { containerRef, textRef, baseFont } = useAutoFitText(question?.text, zoomPct, [question?.id, isEssay]);
 
   if (!question) return null;
 

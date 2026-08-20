@@ -5,13 +5,14 @@ const MAX_FONT = 46; // px ceiling
 
 /**
  * Adaptive auto-fit typography engine.
- * Binary-searches for the LARGEST font size (between MIN_FONT and MAX_FONT)
- * whose rendered text fits the container without clipping, then re-runs on
- * text change and container resize. This keeps the question filling the canvas.
+ * Binary-searches for the LARGEST base font size (between MIN_FONT and
+ * MAX_FONT) whose rendered text fits the container without clipping, then
+ * applies that size scaled by the current zoom. Re-runs on text/zoom change
+ * and container resize.
  *
  * Returns refs to attach + the computed base font size in px.
  */
-export function useAutoFitText(text, deps = []) {
+export function useAutoFitText(text, zoomPct = 100, deps = []) {
   const containerRef = useRef(null);
   const textRef = useRef(null);
   const [baseFont, setBaseFont] = useState(24);
@@ -42,14 +43,15 @@ export function useAutoFitText(text, deps = []) {
       }
     }
 
-    el.style.fontSize = `${best}px`;
+    // apply the zoom-adjusted final size to the element (React style mirrors this)
+    el.style.fontSize = `${Math.round(best * (zoomPct / 100))}px`;
     setBaseFont(best);
   };
 
   useLayoutEffect(() => {
     fit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, ...deps]);
+  }, [text, zoomPct, ...deps]);
 
   useEffect(() => {
     const box = containerRef.current;
@@ -58,7 +60,7 @@ export function useAutoFitText(text, deps = []) {
     ro.observe(box);
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [zoomPct]);
 
   return { containerRef, textRef, baseFont };
 }
