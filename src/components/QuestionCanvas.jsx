@@ -56,18 +56,9 @@ export default function QuestionCanvas({ question, revealed }) {
 
   return (
     <div className="relative animate-rise">
-      <TypeToolbar
-        preset={preset}
-        zoomPct={zoomPct}
-        spacing={spacing}
-        onPreset={applyPreset}
-        onZoom={setZoomPct}
-        onSpacing={setSpacing}
-        onReset={reset}
-      />
-
-      {/* Type badge — padded right so it never sits under the floating toolbar */}
-      <div className="flex items-center gap-2 mb-4 pr-[244px]">
+      {/* Top row: type badge (left) + typography toolbar (right) */}
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2 pt-1">
         {isEssay ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent2/15 text-accent2 border border-accent2/30">
             <PenLine className="h-3.5 w-3.5" /> Essay
@@ -81,6 +72,16 @@ export default function QuestionCanvas({ question, revealed }) {
             Multiple Choice
           </span>
         )}
+        </div>
+        <TypeToolbar
+          preset={preset}
+          zoomPct={zoomPct}
+          spacing={spacing}
+          onPreset={applyPreset}
+          onZoom={setZoomPct}
+          onSpacing={setSpacing}
+          onReset={reset}
+        />
       </div>
 
       {/* Auto-fitting question text */}

@@ -19,7 +19,7 @@ const SPACINGS = [
  */
 export default function TypeToolbar({ preset, zoomPct, spacing, onPreset, onZoom, onSpacing, onReset }) {
   return (
-    <div className="absolute top-0 right-0 z-20 glass-strong rounded-2xl p-2.5 shadow-2xl border border-white/15 flex flex-col gap-2 w-[236px] animate-pop">
+    <div className="glass-strong rounded-2xl p-2.5 shadow-2xl border border-white/15 flex flex-col gap-2 w-[236px] shrink-0 animate-pop">
       {/* Preset segmented switch */}
       <div className="flex gap-1 glass rounded-xl p-1">
         {PRESETS.map((p) => (
