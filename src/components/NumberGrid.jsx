@@ -27,7 +27,8 @@ export default function NumberGrid({ questions, doneMap, activeId, sweepId, lock
             key={q.id}
             disabled={isDone || !interactive}
             onClick={() => onSelect(q, i)}
-            className={`relative aspect-square rounded-xl border bg-foreground/5 backdrop-blur-md transition-all duration-200 flex flex-col items-center justify-center font-display font-bold text-lg ${cls} ${
+            style={{ animationDelay: `${Math.min(i * 18, 420)}ms` }}
+            className={`relative aspect-square rounded-xl border bg-foreground/5 backdrop-blur-md transition-all duration-200 flex flex-col items-center justify-center font-display font-bold text-lg animate-rise ${cls} ${
               !isDone && !isActive && !isSweep && !isLocked ? 'hover:scale-105' : ''
             } ${isDone || !interactive ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
