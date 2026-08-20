@@ -3,44 +3,28 @@ import { Lightbulb, PenLine } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TypeToolbar from '@/components/TypeToolbar';
 
-const SPACING_CLASS = {
-  tight: 'leading-tight',
-  normal: 'leading-snug',
-  relaxed: 'leading-relaxed',
-};
-
 /**
- * Question Display Canvas — adaptive container-filling typography with a
- * floating manual zoom & refit toolbar. Supports essay (full-height centering)
- * and multiple-choice layouts.
+ * Question Display Canvas — container-filling adaptive typography with a
+ * single minimal fluid text-size slider. Supports essay (full-height) and
+ * multiple-choice layouts.
  */
 export default function QuestionCanvas({ question, revealed }) {
   const isEssay = question?.type === 'essay';
-  const [preset, setPreset] = useState('auto'); // auto | focus | compact | custom
   const [zoomPct, setZoomPct] = useState(100);
-  const [spacing, setSpacing] = useState('normal');
-
-  const applyPreset = (p) => {
-    setPreset(p);
-    if (p === 'auto') { setZoomPct(100); setSpacing('normal'); }
-    else if (p === 'focus') { setZoomPct(160); setSpacing('tight'); }
-    else if (p === 'compact') { setZoomPct(90); setSpacing('relaxed'); }
-  };
-  const reset = () => applyPreset('auto');
 
   // Keyboard hotkeys: Ctrl/Cmd + [ (shrink), ] (grow), 0 (reset)
   useEffect(() => {
     const onKey = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      if (e.key === ']') { e.preventDefault(); setPreset('custom'); setZoomPct((z) => Math.min(200, z + 5)); }
-      else if (e.key === '[') { e.preventDefault(); setPreset('custom'); setZoomPct((z) => Math.max(75, z - 5)); }
-      else if (e.key === '0') { e.preventDefault(); reset(); }
+      if (e.key === ']') { e.preventDefault(); setZoomPct((z) => Math.min(200, z + 5)); }
+      else if (e.key === '[') { e.preventDefault(); setZoomPct((z) => Math.max(75, z - 5)); }
+      else if (e.key === '0') { e.preventDefault(); setZoomPct(100); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const { containerRef, textRef, baseFont } = useAutoFitText(question?.text, [question?.id, isEssay, spacing, preset]);
+  const { containerRef, textRef, baseFont } = useAutoFitText(question?.text, [question?.id, isEssay]);
 
   if (!question) return null;
 
@@ -56,32 +40,24 @@ export default function QuestionCanvas({ question, revealed }) {
 
   return (
     <div className="relative animate-rise">
-      {/* Top row: type badge (left) + typography toolbar (right) */}
+      {/* Top row: type badge (left) + fluid slider (right) */}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 pt-1">
-        {isEssay ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent2/15 text-accent2 border border-accent2/30">
-            <PenLine className="h-3.5 w-3.5" /> Essay
-          </span>
-        ) : isTrueFalse ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
-            True / False
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
-            Multiple Choice
-          </span>
-        )}
+          {isEssay ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent2/15 text-accent2 border border-accent2/30">
+              <PenLine className="h-3.5 w-3.5" /> Essay
+            </span>
+          ) : isTrueFalse ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
+              True / False
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
+              Multiple Choice
+            </span>
+          )}
         </div>
-        <TypeToolbar
-          preset={preset}
-          zoomPct={zoomPct}
-          spacing={spacing}
-          onPreset={applyPreset}
-          onZoom={setZoomPct}
-          onSpacing={setSpacing}
-          onReset={reset}
-        />
+        <TypeToolbar zoomPct={zoomPct} onZoom={setZoomPct} />
       </div>
 
       {/* Auto-fitting question text */}
@@ -92,7 +68,7 @@ export default function QuestionCanvas({ question, revealed }) {
       >
         <p
           ref={textRef}
-          className={`font-display font-semibold ${SPACING_CLASS[spacing]} break-words`}
+          className="font-display font-semibold leading-snug break-words"
           style={{ fontSize: `${fontPx}px` }}
         >
           {question.text}
