@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import NumberGrid from '@/components/NumberGrid';
-import QuestionDisplay from '@/components/QuestionDisplay';
+import QuestionCanvas from '@/components/QuestionCanvas';
 import TimerBar from '@/components/live/TimerBar';
 import FooterName from '@/components/live/FooterName';
 import NomineeTray from '@/components/live/NomineeTray';
@@ -389,7 +389,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         <div className={`lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
           {showQuestion && activeQuestion ? (
             <GlassCard className={`p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
-              <QuestionDisplay question={activeQuestion} revealed={answerRevealed} />
+              <QuestionCanvas question={activeQuestion} revealed={answerRevealed} />
 
               {phase === 'active' && (
                 <div className="mt-auto pt-5">
