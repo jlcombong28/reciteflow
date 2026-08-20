@@ -95,10 +95,10 @@ export default function QuestionDisplay({ question, revealed }) {
       </div>
 
       {/* Auto-fitting question text */}
-      <div ref={containerRef} className="w-full" style={{ minHeight: '1.5em' }}>
+      <div ref={containerRef} className="w-full overflow-hidden" style={{ minHeight: '1.5em', maxHeight: '42vh' }}>
         <p
           ref={textRef}
-          className="font-display font-semibold leading-snug"
+          className="font-display font-semibold leading-snug break-words"
           style={{ fontSize: `${fontSize}px` }}
         >
           {question.text}
