@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Zap } from 'lucide-react';
 
 // Phase 1 — per-slot staggered lock-in times (Slot A/B/C)
 const LOCK_DELAYS = [1200, 2000, 2800];
 // Phase 2 — decelerating spotlight hops before the winner lands
-const HOP_DELAYS = [100, 180, 350, 650];
+const HOP_DELAYS = [60, 120, 250, 500];
 
 function randName(roster) {
   if (!roster || !roster.length) return '…';
@@ -145,23 +145,40 @@ export default function OnDeckMachine({
 
   const filled = slots.filter(Boolean).length;
 
-  const cardClass = (i) => {
+  // Cycled name strip that feeds the spinning drum reels
+  const reelStrip = useMemo(() => {
+    const base = roster && roster.length ? roster : ['…'];
+    const out = [];
+    for (let i = 0; i < 14; i++) out.push(base[i % base.length]);
+    return out;
+  }, [roster]);
+
+  const cardState = (i) => {
     const isSpin = spinning[i];
     const isLocked = justLocked[i];
     const isVacant = !isSpin && !slots[i];
     const isHop = hopSlot === i && winnerSlot === null;
     const isWinner = winnerSlot === i;
     const isLoser = winnerSlot !== null && winnerSlot !== i;
+    return { isSpin, isLocked, isVacant, isHop, isWinner, isLoser };
+  };
 
-    if (isWinner && resolveKind === 'wrong')
-      return 'scale-110 border-destructive bg-destructive/15 glow-danger z-10 animate-pop';
-    if (isWinner)
-      return 'scale-110 border-accent2 bg-accent2/15 glow-accent2 z-10 animate-pop';
-    if (isLoser) return 'opacity-40 scale-95 border-foreground/10 bg-foreground/5';
-    if (isHop) return 'border-lime-400 bg-lime-400/10 scale-105 ring-4 ring-lime-400/60';
-    if (isLocked) return 'border-accent2 bg-accent2/10 glow-accent2 animate-pop';
-    if (isSpin) return 'border-sky-400/60 bg-sky-400/10';
-    if (isVacant) return 'border-dashed border-foreground/15 bg-foreground/[0.02]';
+  const cardClass = (i) => {
+    const s = cardState(i);
+    if (s.isWinner && resolveKind === 'wrong')
+      return 'border-destructive bg-destructive/15 glow-danger z-10 winner-burst';
+    if (s.isWinner)
+      return 'border-[#A3E635] bg-[#A3E635]/15 z-10 winner-burst ring-4 ring-[#A3E635] shadow-[0_0_40px_rgba(163,230,53,0.6)]';
+    if (s.isLoser)
+      return 'border-foreground/10 bg-foreground/5 shatter';
+    if (s.isHop)
+      return 'border-sky-400 bg-sky-400/10 scale-105 ring-4 ring-sky-400/70 shadow-[0_0_24px_rgba(56,189,248,0.55)] laser-hit';
+    if (s.isLocked)
+      return 'border-sky-400 bg-sky-400/10 lock-pulse';
+    if (s.isSpin)
+      return 'border-sky-400/40 bg-sky-400/5';
+    if (s.isVacant)
+      return 'border-dashed border-foreground/15 bg-foreground/[0.02]';
     return 'border-foreground/10 bg-foreground/5';
   };
 
@@ -173,28 +190,41 @@ export default function OnDeckMachine({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="relative grid grid-cols-3 gap-2.5">
+        {/* Laser beam sweep during the duel */}
+        {hopSlot !== null && winnerSlot === null && (
+          <div
+            className="pointer-events-none absolute -top-1.5 h-1 rounded-full bg-sky-400 shadow-[0_0_18px_rgba(56,189,248,0.9)] transition-all duration-150"
+            style={{ left: `${hopSlot * 33.5}%`, width: '33.3%' }}
+          />
+        )}
+
         {[0, 1, 2].map((i) => {
-          const isSpin = spinning[i];
-          const name = isSpin ? ticker[i] : slots[i];
+          const s = cardState(i);
           return (
             <div
               key={i}
-              className={`relative rounded-xl border p-3 text-center transition-all duration-300 ${cardClass(i)}`}
+              className={`relative rounded-xl border p-3 text-center transition-all duration-300 backdrop-blur-md ${cardClass(i)}`}
+              style={{ perspective: '1200px' }}
             >
               <span className="text-[9px] uppercase tracking-widest text-muted-foreground block">
                 Slot {String.fromCharCode(65 + i)}
               </span>
-              {isSpin ? (
-                <p className="font-display font-bold text-sm mt-1 truncate blur-[2px] opacity-80 select-none">
-                  {name || '…'}
-                </p>
-              ) : name ? (
-                <p className={`font-display font-bold text-sm mt-1 truncate ${winnerSlot === i ? 'text-accent2' : ''}`}>
-                  {name}
-                </p>
-              ) : (
+
+              {s.isSpin ? (
+                <div className="reel-window mt-1">
+                  <div className="reel-strip reel-rolling" style={{ transformStyle: 'preserve-3d' }}>
+                    {reelStrip.map((n, idx) => (
+                      <div key={idx} className="reel-item font-display font-bold text-sm truncate">{n}</div>
+                    ))}
+                  </div>
+                </div>
+              ) : s.isVacant ? (
                 <p className="font-display font-bold text-sm mt-1 truncate text-muted-foreground/40">Vacant</p>
+              ) : (
+                <p className={`font-display font-bold text-sm mt-1 truncate ${s.isWinner ? 'text-[#A3E635]' : ''}`}>
+                  {slots[i]}
+                </p>
               )}
             </div>
           );
