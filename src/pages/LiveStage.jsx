@@ -116,6 +116,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [phase1Run, setPhase1Run] = useState(0);
   const [duelRun, setDuelRun] = useState(0);
   const [duelWinnerSlot, setDuelWinnerSlot] = useState(null);
+  const [resetRun, setResetRun] = useState(0);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [shake, setShake] = useState(false);
   const [notice, setNotice] = useState('');
@@ -212,6 +213,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setResolveKind(null);
     setDuelWinnerSlot(null);
     if (session.timerEnabled) timer.reset(session.timerDuration);
+    setResetRun((n) => n + 1);
 
     // Phase 1: fill any vacant on-deck slots via the slot machine
     const vacancies = onDeck.map((n, i) => (n === null ? i : -1)).filter((i) => i >= 0);
@@ -332,6 +334,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setCurrentTrainee(null);
       setDuelWinnerSlot(null);
       setResolveKind(null);
+      setResetRun((n) => n + 1);
       if (session.timerEnabled) timer.reset(session.timerDuration);
       setPhase('revealed'); // ready for another duel
     }, 900);
@@ -350,6 +353,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setOnDeck((prev) => shuffleSlots(prev));
     setCurrentTrainee(null);
     setDuelWinnerSlot(null);
+    setResetRun((n) => n + 1);
     setPhase('revealed');
   };
 
@@ -539,13 +543,14 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         </div>
 
         {/* ON-DECK SLOT MACHINE */}
-        {['filling', 'revealed', 'dueling', 'active', 'resolving'].includes(phase) && onDeck.some(Boolean) && (
+        {['filling', 'revealed', 'dueling', 'active', 'resolving'].includes(phase) && (onDeck.some(Boolean) || phase1Fill) && (
           <div className="mt-4">
             <OnDeckMachine
               slots={onDeck}
               fillNames={phase1Fill}
               fillRun={phase1Run}
               duelRun={duelRun}
+              resetRun={resetRun}
               resolveKind={resolveKind}
               roster={session.participantNames}
               onSlotLock={onSlotLock}

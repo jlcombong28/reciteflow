@@ -24,6 +24,7 @@ export default function OnDeckMachine({
   fillNames,      // [name|null x3] — names to spin into vacant slots (Phase 1)
   fillRun,        // increment to trigger Phase 1
   duelRun,        // increment to trigger Phase 2
+  resetRun,       // increment to clear stale duel visuals
   resolveKind,    // 'correct' | 'wrong' | null — winner card styling on resolve
   roster,         // full participant list for reel blur tickers
   onSlotLock,     // (slotIndex, name) -> void
@@ -131,6 +132,16 @@ export default function OnDeckMachine({
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [duelRun]);
+
+  // Clear stale duel visuals (e.g. when re-entering revealed after wrong/pass)
+  useEffect(() => {
+    if (resetRun === 0) return;
+    setWinnerSlot(null);
+    setHopSlot(null);
+    setSpinning([false, false, false]);
+    setJustLocked([false, false, false]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetRun]);
 
   const filled = slots.filter(Boolean).length;
 
