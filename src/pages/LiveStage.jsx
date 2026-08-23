@@ -201,6 +201,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
 
   const onDuelComplete = () => {
     setPhase('active');
+    setDuelRun(0);
     if (session.timerEnabled) timer.restart(session.timerDuration);
   };
 
