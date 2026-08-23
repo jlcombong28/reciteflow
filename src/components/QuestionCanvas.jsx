@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Lightbulb, PenLine } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TypeToolbar from '@/components/TypeToolbar';
 
 /**
  * Question Display Canvas — container-filling adaptive typography with a
  * single minimal fluid text-size slider. Supports essay (full-height) and
- * multiple-choice layouts.
+ * multiple-choice layouts. No special marking is shown for essay questions.
  */
 export default function QuestionCanvas({ question, revealed }) {
   const isEssay = question?.type === 'essay';
@@ -40,21 +40,19 @@ export default function QuestionCanvas({ question, revealed }) {
 
   return (
     <div className="relative animate-rise">
-      {/* Top row: type badge (left) + fluid slider (right) */}
+      {/* Top row: type badge (non-essay only, left) + fluid slider (right) */}
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 pt-1">
-          {isEssay ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-accent2/15 text-accent2 border border-accent2/30">
-              <PenLine className="h-3.5 w-3.5" /> Essay
-            </span>
-          ) : isTrueFalse ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
-              True / False
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
-              Multiple Choice
-            </span>
+          {!isEssay && (
+            isTrueFalse ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
+                True / False
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
+                Multiple Choice
+              </span>
+            )
           )}
         </div>
         <TypeToolbar zoomPct={zoomPct} onZoom={setZoomPct} />

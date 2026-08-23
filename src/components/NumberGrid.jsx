@@ -33,9 +33,6 @@ export default function NumberGrid({ questions, doneMap, activeId, sweepId, lock
             } ${isDone || !interactive ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
             {isDone ? <Check className="h-5 w-5" /> : <span>{i + 1}</span>}
-            {q.type === 'essay' && !isDone && (
-              <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-accent2" />
-            )}
           </button>
         );
       })}

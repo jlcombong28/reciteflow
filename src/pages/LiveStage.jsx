@@ -436,13 +436,16 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
                 </span>
               </div>
             </div>
-            <button
-              onClick={pickRandomQuestion}
-              disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
-              className="w-full mb-4 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-sky-500 to-accent2 text-white hover:opacity-90"
-            >
-              <Dices className="h-4 w-4" /> {qSpinning ? 'Spinning\u2026' : 'Pick Random Question'} <kbd className="ml-1 text-[10px] opacity-70">R</kbd>
-            </button>
+            <div className="flex justify-end mb-3">
+              <button
+                onClick={pickRandomQuestion}
+                disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
+                title="Pick random question (R)"
+                className="inline-flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-br from-sky-500 to-accent2 text-white shadow-lg hover:scale-105 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Dices className={`h-4 w-4 ${qSpinning ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
             <NumberGrid
               questions={sessionQuestions}
               doneMap={doneMap}
