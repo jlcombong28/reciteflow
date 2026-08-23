@@ -217,6 +217,31 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setPhase('resolving');
     timer.stop();
     persistAll({ records: newRecords });
+
+    const remaining = (activeQuestion.options || []).filter((o) => !eliminatedOptions.includes(o)).length;
+    // only 2 choices left and still wrong → reveal answer, don't pick another name
+    if (remaining <= 2) {
+      setTimeout(() => {
+        setShake(false);
+        setSelectedOption(null);
+        setEliminatedOptions((prev) => (prev.includes(opt) ? prev : [...prev, opt]));
+        setAnswerRevealed(true);
+        setResolveKind(null);
+        setTimeout(() => {
+          const newDone = { ...doneMap, [activeQuestion.id]: true };
+          setDoneMap(newDone);
+          persistAll({ doneMap: newDone });
+          setPhase('idle');
+          setActiveQuestion(null);
+          setCurrentTrainee(null);
+          setDuelWinnerSlot(null);
+          setAnswerRevealed(false);
+          setEliminatedOptions([]);
+        }, 1800);
+      }, 800);
+      return;
+    }
+
     setTimeout(() => {
       setShake(false);
       setSelectedOption(null);
