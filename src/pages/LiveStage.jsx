@@ -540,30 +540,28 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
 
         {/* RIGHT ~40%: number grid */}
         <div className={`${phase === 'idle' ? 'lg:col-span-5' : 'lg:col-span-2'}`}>
-          <GlassCard className="p-5 h-full transition-all duration-500">
-            <div className="flex items-center justify-between mb-4">
+          <GlassCard className="p-6 h-full transition-all duration-500 relative">
+            <button
+              onClick={pickRandomQuestion}
+              disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
+              title="Pick random question (R)"
+              className="absolute -top-4 right-5 h-14 w-14 rounded-2xl bg-accent2 text-accent2-foreground shadow-xl glow-accent2 hover:scale-105 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
+            >
+              <Dices className={`h-6 w-6 ${qSpinning ? 'animate-spin' : ''}`} />
+            </button>
+            <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="font-display font-bold text-sm flex items-center gap-2"><Hash className="h-4 w-4 text-primary" /> The Board</h2>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{session.batchName} \u00b7 {session.trainerName}</p>
+                <h2 className="font-display font-bold text-xl flex items-center gap-2"><Hash className="h-5 w-5 text-primary" /> The Board</h2>
+                <p className="text-sm text-muted-foreground mt-1">{session.batchName} \u00b7 {session.trainerName}</p>
               </div>
-              <div className="flex gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-lg bg-foreground/5 border border-foreground/10 px-2 py-1 text-[11px]">
-                  <Users className="h-3 w-3 text-primary" /> {eligiblePool.length}
+              <div className="flex gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/5 border border-foreground/10 px-3 py-1.5 text-sm font-medium">
+                  <Users className="h-4 w-4 text-primary" /> {eligiblePool.length}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-lg bg-foreground/5 border border-foreground/10 px-2 py-1 text-[11px]">
-                  <CheckCircle2 className="h-3 w-3 text-accent2" /> {completedCount}/{totalQuestions}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-foreground/5 border border-foreground/10 px-3 py-1.5 text-sm font-medium">
+                  <CheckCircle2 className="h-4 w-4 text-accent2" /> {completedCount}/{totalQuestions}
                 </span>
               </div>
-            </div>
-            <div className="flex justify-end mb-3">
-              <button
-                onClick={pickRandomQuestion}
-                disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
-                title="Pick random question (R)"
-                className="inline-flex items-center justify-center h-9 w-9 rounded-xl bg-gradient-to-br from-sky-500 to-accent2 text-white shadow-lg hover:scale-105 transition disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Dices className={`h-4 w-4 ${qSpinning ? 'animate-spin' : ''}`} />
-              </button>
             </div>
             <NumberGrid
               questions={sessionQuestions}

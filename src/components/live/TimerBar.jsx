@@ -13,12 +13,12 @@ export default function TimerBar({ secondsLeft, total, running, enabled }) {
   const expired = secondsLeft <= 0;
   const color = expired || danger ? 'hsl(var(--destructive))' : 'hsl(var(--primary))';
   return (
-    <div className={`flex-1 glass rounded-xl px-4 py-2 ${danger ? 'animate-pulse' : ''}`}>
-      <div className="flex items-center justify-between text-xs mb-1.5">
-        <span className="flex items-center gap-1.5 text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Timer</span>
+    <div className={`flex-1 glass rounded-xl px-4 py-2.5 ${danger ? 'animate-pulse' : ''}`}>
+      <div className="flex items-center justify-between text-sm mb-1.5">
+        <span className="flex items-center gap-1.5 text-muted-foreground"><Clock className="h-4 w-4" /> Timer</span>
         <span className="font-display font-bold" style={{ color }}>{Math.max(0, secondsLeft)}s</span>
       </div>
-      <div className="h-2.5 rounded-full bg-foreground/10 overflow-hidden">
+      <div className="h-3 rounded-full bg-foreground/10 overflow-hidden">
         <div
           className="h-full rounded-full transition-[width] duration-1000 ease-linear"
           style={{ width: `${pct}%`, background: color, boxShadow: danger || expired ? `0 0 10px ${color}` : 'none' }}
