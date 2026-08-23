@@ -128,6 +128,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [qSpinning, setQSpinning] = useState(false);
   const [sweepId, setSweepId] = useState(null);
   const [lockedId, setLockedId] = useState(null);
+  const [eliminatedOptions, setEliminatedOptions] = useState([]);
+  const [selectedOption, setSelectedOption] = useState(null);
 
   const timer = useTimer();
   const spinTimeout = useRef(null);
@@ -183,13 +185,50 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const onFillComplete = () => { setPhase1Fill(null); setPhase('revealed'); };
 
   // ── Phase 2: Final Pick Duel (Space / Select button) ──
-  const runDuel = () => {
-    if (phase !== 'revealed') return;
-    if (onDeck.some((n) => !n)) return;
+  const triggerDuel = () => {
     setNotice('');
     setPhase('dueling');
     setDuelRun((r) => r + 1);
     timer.stop();
+  };
+
+  const runDuel = () => {
+    if (phase !== 'revealed') return;
+    if (onDeck.some((n) => !n)) return;
+    triggerDuel();
+  };
+
+  // MC: pick an option by click — correct resolves, wrong eliminates + auto-selects next trainee
+  const onSelectOption = (opt) => {
+    if (phase !== 'active' || !currentTrainee) return;
+    if (activeQuestion?.type === 'essay') return;
+    if (eliminatedOptions.includes(opt)) return;
+    setSelectedOption(opt);
+    if (opt === activeQuestion.correctAnswer) {
+      onCorrect();
+      return;
+    }
+    const rec = makeRecord('wrong', 0);
+    rec.selectedOption = opt;
+    const newRecords = [...records, rec];
+    setRecords(newRecords);
+    setShake(true);
+    setResolveKind('wrong');
+    setPhase('resolving');
+    timer.stop();
+    persistAll({ records: newRecords });
+    setTimeout(() => {
+      setShake(false);
+      setSelectedOption(null);
+      setEliminatedOptions((prev) => (prev.includes(opt) ? prev : [...prev, opt]));
+      setOnDeck((prev) => shuffleSlots(prev));
+      setCurrentTrainee(null);
+      setDuelWinnerSlot(null);
+      setResolveKind(null);
+      setResetRun((n) => n + 1);
+      // auto-select next name to answer
+      triggerDuel();
+    }, 800);
   };
 
   const onWinner = (winner, slot) => {
@@ -213,6 +252,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setAnswerRevealed(false);
     setResolveKind(null);
     setDuelWinnerSlot(null);
+    setEliminatedOptions([]);
+    setSelectedOption(null);
     if (session.timerEnabled) timer.reset(session.timerDuration);
     setResetRun((n) => n + 1);
 
@@ -316,6 +357,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setCurrentTrainee(null);
       setDuelWinnerSlot(null);
       setResolveKind(null);
+      setEliminatedOptions([]);
+      setSelectedOption(null);
     }, 1100);
   };
 
@@ -433,7 +476,14 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         <div className={phase === 'idle' ? 'hidden' : `lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
           {showQuestion && activeQuestion ? (
             <GlassCard className={`p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
-              <QuestionCanvas question={activeQuestion} revealed={answerRevealed} />
+              <QuestionCanvas
+                question={activeQuestion}
+                revealed={answerRevealed || resolveKind === 'correct'}
+                eliminated={eliminatedOptions}
+                pickedWrong={resolveKind === 'wrong' ? selectedOption : null}
+                interactive={phase === 'active' && !!currentTrainee}
+                onPickOption={onSelectOption}
+              />
 
               {phase === 'active' && (
                 <div className="mt-auto pt-5">
