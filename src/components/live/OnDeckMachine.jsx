@@ -1,44 +1,45 @@
 import { useState, useEffect, useRef } from 'react';
 import { Zap } from 'lucide-react';
+import CylinderReel from '@/components/live/CylinderReel';
 
-// Phase 1 — per-slot staggered lock-in times (Slot A/B/C)
+// Stage 1 — staggered lock-in times per reel (Slot A/B/C)
 const LOCK_DELAYS = [1200, 2000, 2800];
-// Phase 2 — decelerating spotlight hops before the winner lands
-const HOP_DELAYS = [100, 180, 350, 650];
+// Stage 2 — decelerating ping-pong sweep intervals (ease-out)
+const HOP_DELAYS = [60, 120, 250, 500, 60, 120, 250, 500];
 
-function randName(roster) {
-  if (!roster || !roster.length) return '…';
-  return roster[Math.floor(Math.random() * roster.length)];
+function buildPingPong(n) {
+  const seq = [];
+  let pos = 0;
+  let dir = 1;
+  for (let i = 0; i < HOP_DELAYS.length; i += 1) {
+    seq.push(pos);
+    pos += dir;
+    if (pos >= n - 1) { pos = n - 1; dir = -1; }
+    else if (pos <= 0) { pos = 0; dir = 1; }
+  }
+  return seq;
 }
 
 /**
- * 3-Candidate On-Deck Slot Machine & Elimination Engine.
- *
- * Phase 1 (fillRun trigger): triple-reel slot machine reveal for vacant slots,
- * staggered lock-in with CLACK/DING cues.
- * Phase 2 (duelRun trigger): neon spotlight hops A→B→C with decelerating
- * timing, then a Neon Lime winner lock-in; losers fade.
+ * 3-Candidate On-Deck Engine.
+ * Stage 1 (fillRun): triple 3D cylindrical drum reel reveal, staggered
+ *   deceleration locking at 1.2s / 2.0s / 2.8s with Sky Blue pulses.
+ * Stage 2 (duelRun): ping-pong laser sweep across the 3 slots, then a
+ *   "shatter & lock" climax — losers dissolve, winner bursts forward in a
+ *   Neon Lime flare ring.
  */
 export default function OnDeckMachine({
-  slots,          // [name|null, name|null, name|null] — current on-deck
-  fillNames,      // [name|null x3] — names to spin into vacant slots (Phase 1)
-  fillRun,        // increment to trigger Phase 1
-  duelRun,        // increment to trigger Phase 2
-  resetRun,       // increment to clear stale duel visuals
-  resolveKind,    // 'correct' | 'wrong' | null — winner card styling on resolve
-  roster,         // full participant list for reel blur tickers
-  onSlotLock,     // (slotIndex, name) -> void
-  onFillComplete, // () -> void
-  onWinner,       // (name, slotIndex) -> void
-  onDuelComplete,  // () -> void
+  slots, fillNames, fillRun, duelRun, resetRun, resolveKind, roster,
+  onSlotLock, onFillComplete, onWinner, onDuelComplete,
 }) {
-  const [spinning, setSpinning] = useState([false, false, false]);
-  const [justLocked, setJustLocked] = useState([false, false, false]);
-  const [ticker, setTicker] = useState(['', '', '']);
+  const [reelLocked, setReelLocked] = useState([false, false, false]);
   const [hopSlot, setHopSlot] = useState(null);
   const [winnerSlot, setWinnerSlot] = useState(null);
+  const [shatter, setShatter] = useState(false);
   const timers = useRef([]);
   const audio = useRef(null);
+  const completed = useRef(0);
+  const spinSlotsRef = useRef([]);
   const cb = useRef({ onSlotLock, onFillComplete, onWinner, onDuelComplete });
   cb.current = { onSlotLock, onFillComplete, onWinner, onDuelComplete };
 
@@ -55,113 +56,99 @@ export default function OnDeckMachine({
       osc.connect(g).connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + dur);
-    } catch {
-      /* audio unavailable */
-    }
+    } catch { /* audio unavailable */ }
   };
   const clack = () => beep(180, 0.12, 'square', 0.09);
   const ding = () => { beep(880, 0.5, 'sine', 0.1); beep(1320, 0.5, 'sine', 0.06); };
   const hopTick = () => beep(660, 0.03, 'square', 0.05);
 
-  // ── Phase 1: Triple-Reel Slot Machine Reveal ──
+  // ── Stage 1: Triple Cylindrical Drum Reel Reveal ──
   useEffect(() => {
     if (fillRun === 0) return;
     const spinSlots = [0, 1, 2].filter((i) => fillNames && fillNames[i]);
     if (!spinSlots.length) { cb.current.onFillComplete?.(); return; }
-
-    setSpinning([0, 1, 2].map((i) => spinSlots.includes(i)));
-    setJustLocked([false, false, false]);
+    spinSlotsRef.current = spinSlots;
+    completed.current = 0;
+    setReelLocked([false, false, false]);
     setWinnerSlot(null);
     setHopSlot(null);
-
-    const iv = setInterval(() => {
-      setTicker((prev) => prev.map((t, i) => (spinSlots.includes(i) ? randName(roster) : t)));
-    }, 60);
-    timers.current.push(iv);
-
-    spinSlots.forEach((i) => {
-      const t = setTimeout(() => {
-        setSpinning((prev) => { const n = [...prev]; n[i] = false; return n; });
-        setJustLocked((prev) => { const n = [...prev]; n[i] = true; return n; });
-        if (i === 2) ding(); else clack();
-        cb.current.onSlotLock?.(i, fillNames[i]);
-      }, LOCK_DELAYS[i] ?? 2800);
-      timers.current.push(t);
-    });
-
-    const last = Math.max(...spinSlots.map((i) => LOCK_DELAYS[i] ?? 2800));
-    const done = setTimeout(() => {
-      clearInterval(iv);
-      setJustLocked([false, false, false]);
-      cb.current.onFillComplete?.();
-    }, last + 250);
-    timers.current.push(done);
-
-    return () => { clearInterval(iv); timers.current.forEach(clearTimeout); timers.current = []; };
+    setShatter(false);
+    // Each CylinderReel drives its own easeOutCubic spin + staggered lock.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fillRun]);
 
-  // ── Phase 2: Final Pick Duel ──
+  const handleReelLock = (i) => {
+    setReelLocked((prev) => { const n = [...prev]; n[i] = true; return n; });
+    if (i === 2) ding(); else clack();
+    cb.current.onSlotLock?.(i, fillNames[i]);
+    completed.current += 1;
+    if (completed.current >= spinSlotsRef.current.length) {
+      const t = setTimeout(() => cb.current.onFillComplete?.(), 250);
+      timers.current.push(t);
+    }
+  };
+
+  // ── Stage 2: Ping-Pong Laser Sweep + Shatter & Lock ──
   useEffect(() => {
     if (duelRun === 0) return;
-    const target = Math.floor(Math.random() * 3);
-    let step = 0;
+    const seq = buildPingPong(3);
     setWinnerSlot(null);
-    setHopSlot(0);
+    setShatter(false);
+    setHopSlot(seq[0]);
     hopTick();
 
-    const run = () => {
-      step += 1;
-      if (step >= HOP_DELAYS.length) {
-        setHopSlot(null);
-        setWinnerSlot(target);
-        ding();
-        cb.current.onWinner?.(slots[target], target);
-        const done = setTimeout(() => cb.current.onDuelComplete?.(), 1200);
-        timers.current.push(done);
-        return;
-      }
-      setHopSlot(step % 3);
-      hopTick();
-      const t = setTimeout(run, HOP_DELAYS[step]);
+    let elapsed = 0;
+    seq.slice(1).forEach((pos, idx) => {
+      elapsed += HOP_DELAYS[idx];
+      const t = setTimeout(() => { setHopSlot(pos); hopTick(); }, elapsed);
       timers.current.push(t);
-    };
+    });
 
-    const first = setTimeout(run, HOP_DELAYS[0]);
-    timers.current.push(first);
+    const total = HOP_DELAYS.reduce((a, b) => a + b, 0);
+    const lockT = setTimeout(() => {
+      setHopSlot(null);
+      const target = Math.floor(Math.random() * 3);
+      setShatter(true);
+      setWinnerSlot(target);
+      ding();
+      cb.current.onWinner?.(slots[target], target);
+      const done = setTimeout(() => cb.current.onDuelComplete?.(), 1200);
+      timers.current.push(done);
+    }, total);
+    timers.current.push(lockT);
+
     return () => { timers.current.forEach(clearTimeout); timers.current = []; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [duelRun]);
 
-  // Clear stale duel visuals (e.g. when re-entering revealed after wrong/pass)
+  // ── Reset stale visuals (re-enter revealed after wrong/pass / new round) ──
   useEffect(() => {
     if (resetRun === 0) return;
     setWinnerSlot(null);
     setHopSlot(null);
-    setSpinning([false, false, false]);
-    setJustLocked([false, false, false]);
+    setShatter(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetRun]);
 
   const filled = slots.filter(Boolean).length;
 
+  const cardTransform = (i) => {
+    if (winnerSlot === i) return 'perspective(800px) translateZ(18px) scale(1.1)';
+    if (winnerSlot !== null && winnerSlot !== i) return 'scale(0.95)';
+    if (hopSlot === i && winnerSlot === null) return 'scale(1.05)';
+    return 'none';
+  };
+
   const cardClass = (i) => {
-    const isSpin = spinning[i];
-    const isLocked = justLocked[i];
-    const isVacant = !isSpin && !slots[i];
     const isHop = hopSlot === i && winnerSlot === null;
     const isWinner = winnerSlot === i;
     const isLoser = winnerSlot !== null && winnerSlot !== i;
-
-    if (isWinner && resolveKind === 'wrong')
-      return 'scale-110 border-destructive bg-destructive/15 glow-danger z-10 animate-pop';
-    if (isWinner)
-      return 'scale-110 border-accent2 bg-accent2/15 glow-accent2 z-10 animate-pop';
-    if (isLoser) return 'opacity-40 scale-95 border-foreground/10 bg-foreground/5';
-    if (isHop) return 'border-lime-400 bg-lime-400/10 scale-105 ring-4 ring-lime-400/60';
-    if (isLocked) return 'border-accent2 bg-accent2/10 glow-accent2 animate-pop';
-    if (isSpin) return 'border-sky-400/60 bg-sky-400/10';
-    if (isVacant) return 'border-dashed border-foreground/15 bg-foreground/[0.02]';
+    const isLockedReel = reelLocked[i];
+    if (isLoser) return 'border-foreground/10 bg-foreground/5 opacity-25';
+    if (isWinner && resolveKind === 'wrong') return 'border-destructive bg-destructive/15 shadow-[0_0_40px_rgba(248,113,113,0.6)] ring-4 ring-destructive';
+    if (isWinner) return 'border-[#A3E635] bg-[#A3E635]/15 shadow-[0_0_40px_rgba(163,230,53,0.6)] ring-4 ring-[#A3E635]';
+    if (isHop) return 'border-sky-400 bg-sky-400/10 shadow-[0_0_25px_rgba(56,189,248,0.6)] ring-2 ring-sky-400';
+    if (isLockedReel) return 'border-sky-400 bg-sky-400/10 shadow-[0_0_18px_rgba(56,189,248,0.35)]';
     return 'border-foreground/10 bg-foreground/5';
   };
 
@@ -175,26 +162,32 @@ export default function OnDeckMachine({
 
       <div className="grid grid-cols-3 gap-2.5">
         {[0, 1, 2].map((i) => {
-          const isSpin = spinning[i];
-          const name = isSpin ? ticker[i] : slots[i];
+          const fillName = fillNames && fillNames[i];
+          const isSpinning = !!fillName && !reelLocked[i];
+          const name = slots[i] || fillName;
           return (
             <div
               key={i}
-              className={`relative rounded-xl border p-3 text-center transition-all duration-300 ${cardClass(i)}`}
+              className={`relative rounded-xl border p-3 text-center backdrop-blur-md transition-all duration-500 ${cardClass(i)}`}
+              style={{ transformStyle: 'preserve-3d', transform: cardTransform(i) }}
             >
-              <span className="text-[9px] uppercase tracking-widest text-muted-foreground block">
+              <span className="text-[9px] uppercase tracking-widest text-muted-foreground block mb-1">
                 Slot {String.fromCharCode(65 + i)}
               </span>
-              {isSpin ? (
-                <p className="font-display font-bold text-sm mt-1 truncate blur-[2px] opacity-80 select-none">
-                  {name || '…'}
-                </p>
+              {isSpinning ? (
+                <CylinderReel
+                  target={fillName}
+                  roster={roster}
+                  spin={fillRun}
+                  duration={LOCK_DELAYS[i] ?? 2800}
+                  onLock={() => handleReelLock(i)}
+                />
               ) : name ? (
-                <p className={`font-display font-bold text-sm mt-1 truncate ${winnerSlot === i ? 'text-accent2' : ''}`}>
+                <p className={`font-display font-bold text-sm truncate ${winnerSlot === i ? 'text-[#A3E635]' : 'text-foreground'}`}>
                   {name}
                 </p>
               ) : (
-                <p className="font-display font-bold text-sm mt-1 truncate text-muted-foreground/40">Vacant</p>
+                <p className="font-display font-bold text-sm truncate text-muted-foreground/40">Vacant</p>
               )}
             </div>
           );
