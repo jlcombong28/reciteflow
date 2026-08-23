@@ -430,7 +430,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       {/* CENTRAL SPLIT: question+choices (left) | number grid (right) */}
       <div className="grid lg:grid-cols-5 gap-4">
         {/* LEFT ~60% */}
-        <div className={`lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
+        <div className={phase === 'idle' ? 'hidden' : `lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
           {showQuestion && activeQuestion ? (
             <GlassCard className={`p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
               <QuestionCanvas question={activeQuestion} revealed={answerRevealed} />
@@ -464,8 +464,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         </div>
 
         {/* RIGHT ~40%: number grid */}
-        <div className="lg:col-span-2">
-          <GlassCard className="p-5 h-full">
+        <div className={`${phase === 'idle' ? 'lg:col-span-5' : 'lg:col-span-2'}`}>
+          <GlassCard className="p-5 h-full transition-all duration-500">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2 className="font-display font-bold text-sm flex items-center gap-2"><Hash className="h-4 w-4 text-primary" /> The Board</h2>
