@@ -1,14 +1,25 @@
 import { useRef, useEffect } from 'react';
 
 const FACES = 10;
+const FACE_H = 40; // px per face tile
 const toRad = (d) => (d * Math.PI) / 180;
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
 
+// Per-face visibility based on its angle relative to the camera (front = 1, tangents = 0)
+function faceOpacity(baseAngleDeg, containerAngleDeg) {
+  let norm = (((baseAngleDeg + containerAngleDeg) % 360) + 360) % 360;
+  if (norm > 180) norm -= 360;
+  return Math.max(0, Math.cos(toRad(norm)));
+}
+
 /**
  * Stage 1 — 3D Cylindrical Drum Reel.
- * Names rotate vertically along a cylinder (perspective + preserve-3d), with
+ * Names rotate vertically along a cylinder (perspective + preserve-3d) with
  * per-face opacity falloff at the top/bottom tangents and dynamic motion blur.
  * Spins fast, brakes via an easeOutCubic curve, and slams flat at `duration`.
+ *
+ * The container transform is owned entirely by the rAF loop (never by React's
+ * style prop) so re-renders never snap the reel back to 0 mid-spin.
  */
 export default function CylinderReel({ target, roster, spin = 0, duration, onLock }) {
   const containerRef = useRef(null);
@@ -17,8 +28,8 @@ export default function CylinderReel({ target, roster, spin = 0, duration, onLoc
   const startRef = useRef(null);
 
   const step = 360 / FACES;
-  // Seamless cylinder: radius derived from face height (48px → half 24).
-  const radius = 24 / Math.tan(toRad(180 / FACES));
+  // Seamless cylinder tiling: radius from face height.
+  const radius = FACE_H / 2 / Math.tan(toRad(180 / FACES));
 
   // Rebuild faces whenever a new target arrives; target sits on the last face.
   const faces = useRef([]);
@@ -47,12 +58,10 @@ export default function CylinderReel({ target, roster, spin = 0, duration, onLoc
       const c = containerRef.current;
       if (c) {
         c.style.transform = `rotateX(${angle}deg)`;
-        c.style.filter = `blur(${(1 - progress) * 6}px)`;
+        c.style.filter = `blur(${(1 - progress) * 5}px)`;
         faceRefs.current.forEach((el, k) => {
           if (!el) return;
-          let norm = (((k * step + angle) % 360) + 360) % 360;
-          if (norm > 180) norm -= 360;
-          el.style.opacity = Math.max(0, Math.cos(toRad(norm))).toFixed(3);
+          el.style.opacity = faceOpacity(k * step, angle).toFixed(3);
         });
       }
       if (progress < 1) {
@@ -68,19 +77,19 @@ export default function CylinderReel({ target, roster, spin = 0, duration, onLoc
   }, [spin]);
 
   return (
-    <div className="relative h-12 w-full overflow-hidden" style={{ perspective: '1200px' }}>
-      <div
-        ref={containerRef}
-        className="relative h-full w-full"
-        style={{ transformStyle: 'preserve-3d', transform: 'rotateX(0deg)' }}
-      >
+    <div className="relative h-20 w-full overflow-hidden" style={{ perspective: '1100px' }}>
+      <div ref={containerRef} className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
         {faces.current.map((name, k) => (
           <div
             key={k}
             ref={(el) => { faceRefs.current[k] = el; }}
-            className="absolute inset-0 flex items-center justify-center"
+            className="absolute left-0 right-0 flex items-center justify-center"
             style={{
+              top: '50%',
+              height: `${FACE_H}px`,
+              marginTop: `-${FACE_H / 2}px`,
               transform: `rotateX(${k * step}deg) translateZ(${radius}px)`,
+              opacity: faceOpacity(k * step, 0).toFixed(3),
               backfaceVisibility: 'hidden',
             }}
           >
