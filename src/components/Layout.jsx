@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart, ChevronsLeft, ChevronsRight } from 'lucide-react';
+import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart, ChevronsLeft, ChevronsRight, Settings as SettingsIcon } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 
@@ -10,6 +10,7 @@ const NAV = [
   { to: '/question-bank', label: 'Question Bank', icon: Library },
   { to: '/trainers', label: 'Trainers', icon: Users },
   { to: '/reports', label: 'Reports', icon: FileBarChart },
+  { to: '/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
 export default function Layout({ children }) {

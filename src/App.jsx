@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -16,30 +15,33 @@ import LiveStage from '@/pages/LiveStage';
 import QuestionBank from '@/pages/QuestionBank';
 import Trainers from '@/pages/Trainers';
 import Reports from '@/pages/Reports';
+import Settings from '@/pages/Settings';
+import AppGate from '@/components/AppGate';
+
+ensureSeed();
 
 function App() {
-  useEffect(() => {
-    ensureSeed();
-  }, []);
-
   return (
     <AuthProvider>
       <ThemeProvider>
         <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <ScrollToTop />
-          <Layout>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/session-setup" element={<SessionSetup />} />
-              <Route path="/live" element={<LiveStage />} />
-              <Route path="/live/:sessionId" element={<LiveStage />} />
-              <Route path="/question-bank" element={<QuestionBank />} />
-              <Route path="/trainers" element={<Trainers />} />
-              <Route path="/reports" element={<Reports />} />
-              <Route path="*" element={<PageNotFound />} />
-            </Routes>
-          </Layout>
+          <AppGate>
+            <ScrollToTop />
+            <Layout>
+              <Routes>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/session-setup" element={<SessionSetup />} />
+                <Route path="/live" element={<LiveStage />} />
+                <Route path="/live/:sessionId" element={<LiveStage />} />
+                <Route path="/question-bank" element={<QuestionBank />} />
+                <Route path="/trainers" element={<Trainers />} />
+                <Route path="/reports" element={<Reports />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<PageNotFound />} />
+              </Routes>
+            </Layout>
+          </AppGate>
         </Router>
         <Toaster />
         </QueryClientProvider>
