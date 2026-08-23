@@ -2,18 +2,18 @@ import * as XLSX from 'xlsx';
 import { uid } from '@/lib/seed';
 
 const HEADERS = [
-  'Question Text', 'Type', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Option F', 'Correct Answer', 'Author',
+  'Question Text', 'Type', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Option F', 'Correct Answer', 'Author', 'Group',
 ];
 
 export function downloadQuestionTemplate() {
   const rows = [
     HEADERS,
-    ['Is the sky blue?', 'mc', 'True', 'False', '', '', '', '', 'False', 'Coach Mira'],
-    ['What is 2 + 2?', 'mc', '3', '4', '5', '6', '', '', '4', 'Coach David'],
-    ['Explain active recall in your own words.', 'essay', '', '', '', '', '', '', '', 'Coach Lena'],
+    ['Is the sky blue?', 'mc', 'True', 'False', '', '', '', '', 'False', 'Coach Mira', 'Science'],
+    ['What is 2 + 2?', 'mc', '3', '4', '5', '6', '', '', '4', 'Coach David', 'Math'],
+    ['Explain active recall in your own words.', 'essay', '', '', '', '', '', '', '', 'Coach Lena', 'Pedagogy'],
   ];
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws['!cols'] = [{ wch: 42 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }];
+  ws['!cols'] = [{ wch: 42 }, { wch: 10 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 16 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Questions');
   XLSX.writeFile(wb, 'question_bank_template.xlsx');
@@ -47,6 +47,7 @@ export async function parseQuestionsFromFile(file, fallbackAuthor = 'Imported') 
     of: findCol(header, ['option f', 'f'], 7),
     correct: findCol(header, ['correct answer', 'correct', 'answer'], 8),
     author: findCol(header, ['author', 'trainer'], 9),
+    group: findCol(header, ['group', 'tag', 'category'], 10),
   };
 
   const now = new Date().toISOString();
@@ -68,6 +69,7 @@ export async function parseQuestionsFromFile(file, fallbackAuthor = 'Imported') 
       options: isEssay ? [] : options.length ? options : ['', ''],
       correctAnswer,
       authorTrainerName: author,
+      group: String(r[c.group] ?? '').trim(),
       createdAt: now,
       lastModifiedAt: now,
     });

@@ -11,6 +11,7 @@ const EMPTY = {
   type: 'mc',
   options: ['', ''],
   correctAnswer: '',
+  group: '',
 };
 
 export default function QuestionBank() {
@@ -24,6 +25,8 @@ export default function QuestionBank() {
   const { toast } = useToast();
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
+  const [groupFilter, setGroupFilter] = useState('all');
+  const groups = Array.from(new Set(questions.map((q) => q.group).filter(Boolean))).sort();
 
   const onImportClick = () => fileRef.current?.click();
 
@@ -57,18 +60,19 @@ export default function QuestionBank() {
     const isEssay = editing.type === 'essay';
     const options = isEssay ? [] : editing.options.map((o) => o.trim()).filter(Boolean);
     const correctAnswer = isEssay ? '' : editing.correctAnswer;
+    const group = (editing.group || '').trim();
     const now = new Date().toISOString();
 
     if (editing.id) {
       setQuestions(
         questions.map((q) =>
-          q.id === editing.id ? { ...q, text, type: editing.type, options, correctAnswer, authorTrainerName: editing.authorTrainerName, lastModifiedAt: now } : q
+          q.id === editing.id ? { ...q, text, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName, lastModifiedAt: now } : q
         )
       );
     } else {
       setQuestions([
         ...questions,
-        { id: uid(), text, type: editing.type, options, correctAnswer, authorTrainerName: editing.authorTrainerName || 'Unknown', createdAt: now, lastModifiedAt: now },
+        { id: uid(), text, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName || 'Unknown', createdAt: now, lastModifiedAt: now },
       ]);
     }
     setEditing(null);
@@ -79,7 +83,7 @@ export default function QuestionBank() {
     setSets(sets.map((s) => ({ ...s, questionIds: s.questionIds.filter((qid) => qid !== id) })));
   };
 
-  const filtered = questions.filter((q) => filter === 'all' || q.type === filter);
+  const filtered = questions.filter((q) => (filter === 'all' || q.type === filter) && (groupFilter === 'all' || (q.group || '') === groupFilter));
 
   return (
     <div className="space-y-6">
@@ -119,7 +123,7 @@ export default function QuestionBank() {
 
       {tab === 'questions' && (
         <>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {['all', 'mc', 'essay'].map((f) => (
               <button
                 key={f}
@@ -129,19 +133,36 @@ export default function QuestionBank() {
                 {f === 'all' ? 'All' : f === 'mc' ? 'Multiple Choice' : 'Essay'}
               </button>
             ))}
+            {groups.length > 0 && (
+              <select
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="glass-input rounded-lg px-3 py-1.5 text-sm ml-auto"
+              >
+                <option value="all">All groups</option>
+                {groups.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
             {filtered.map((q) => (
               <GlassCard key={q.id} className="p-5 flex flex-col">
                 <div className="flex items-start justify-between gap-3">
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-1 rounded-full ${
-                      q.type === 'essay' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'
-                    }`}
-                  >
-                    {q.type === 'essay' ? 'Essay' : q.options.length === 2 ? 'True/False' : 'MC'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-1 rounded-full ${
+                        q.type === 'essay' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'
+                      }`}
+                    >
+                      {q.type === 'essay' ? 'Essay' : q.options.length === 2 ? 'True/False' : 'MC'}
+                    </span>
+                    {q.group && (
+                      <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-foreground/10 text-muted-foreground">{q.group}</span>
+                    )}
+                  </div>
                   <div className="flex gap-1">
                     <button onClick={() => openEdit(q)} className="rounded-lg p-1.5 hover:bg-foreground/10 text-muted-foreground hover:text-primary transition">
                       <Pencil className="h-3.5 w-3.5" />
@@ -192,6 +213,7 @@ export default function QuestionBank() {
           editing={editing}
           setEditing={setEditing}
           trainers={trainers}
+          groups={groups}
           onSave={saveQuestion}
         />
       )}
@@ -214,14 +236,18 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   const [name, setName] = useState('');
   const [selected, setSelected] = useState([]);
   const [filter, setFilter] = useState('');
+  const [groupFilter, setGroupFilter] = useState('all');
+  const groups = Array.from(new Set(questions.map((q) => q.group).filter(Boolean))).sort();
 
   const filtered = questions.filter((q) => {
+    if (groupFilter !== 'all' && (q.group || '') !== groupFilter) return false;
     const f = filter.trim().toLowerCase();
     if (!f) return true;
     return (
       q.text.toLowerCase().includes(f) ||
       (q.type === 'essay' ? 'essay' : 'mc').includes(f) ||
-      (q.authorTrainerName || '').toLowerCase().includes(f)
+      (q.authorTrainerName || '').toLowerCase().includes(f) ||
+      (q.group || '').toLowerCase().includes(f)
     );
   });
   const selectAllFiltered = () => setSelected(Array.from(new Set([...selected, ...filtered.map((q) => q.id)])));
@@ -308,6 +334,16 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
           placeholder="Filter questions…"
           className="glass-input flex-1 min-w-[160px] px-3 py-2 text-sm"
         />
+        <select
+          value={groupFilter}
+          onChange={(e) => setGroupFilter(e.target.value)}
+          className="glass-input rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="all">All groups</option>
+          {groups.map((g) => (
+            <option key={g} value={g}>{g}</option>
+          ))}
+        </select>
         <button onClick={selectAllFiltered} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Select all</button>
         <button onClick={clearAll} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Clear</button>
         <span className="text-xs text-muted-foreground ml-auto">{selected.length} selected</span>
@@ -329,6 +365,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
               </div>
               <div>
                 <p className="text-sm font-medium leading-snug">{q.text}</p>
+                {q.group && <p className="text-[11px] text-primary mt-0.5">{q.group}</p>}
                 <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : 'MC'} \u00b7 {q.authorTrainerName}</p>
               </div>
             </button>
@@ -343,7 +380,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   );
 }
 
-function QuestionEditor({ editing, setEditing, trainers, onSave }) {
+function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) {
   const isEssay = editing.type === 'essay';
 
   const setOption = (i, val) => {
@@ -415,6 +452,20 @@ function QuestionEditor({ editing, setEditing, trainers, onSave }) {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="text-sm text-muted-foreground">Group / Tag</label>
+            <input
+              list="qb-groups"
+              value={editing.group || ''}
+              onChange={(e) => setEditing({ ...editing, group: e.target.value })}
+              placeholder="e.g. Science, Module 1…"
+              className="glass-input w-full px-4 py-2.5 mt-1"
+            />
+            <datalist id="qb-groups">
+              {groups.map((g) => <option key={g} value={g} />)}
+            </datalist>
           </div>
 
           {!isEssay && (
