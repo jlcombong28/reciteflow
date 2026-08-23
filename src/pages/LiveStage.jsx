@@ -9,7 +9,7 @@ import NumberGrid from '@/components/NumberGrid';
 import QuestionCanvas from '@/components/QuestionCanvas';
 import TimerBar from '@/components/live/TimerBar';
 import FooterName from '@/components/live/FooterName';
-import NomineeTray from '@/components/live/NomineeTray';
+import OnDeckMachine from '@/components/live/OnDeckMachine';
 import HotkeyBar from '@/components/live/HotkeyBar';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useHotkeys } from '@/hooks/useHotkeys';
@@ -82,13 +82,21 @@ function SessionPicker({ sessions }) {
   );
 }
 
-function sampleNominees(pool, count = 3) {
-  const src = [...pool];
-  const out = [];
-  for (let i = 0; i < count && src.length; i++) {
-    const idx = Math.floor(Math.random() * src.length);
-    out.push(src.splice(idx, 1)[0]);
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
+  return a;
+}
+
+// Reshuffle the non-null on-deck entries into random slot positions; vacancies stay null.
+function shuffleSlots(slots) {
+  const names = shuffleArr(slots.filter(Boolean));
+  const positions = shuffleArr([0, 1, 2]);
+  const out = [null, null, null];
+  names.forEach((n, i) => { out[positions[i]] = n; });
   return out;
 }
 
@@ -99,10 +107,15 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   );
 
   const live = session.liveState || {};
-  const [phase, setPhase] = useState('idle'); // idle | revealed | spinning | active | resolving
+  // idle | filling | revealed | dueling | active | resolving
+  const [phase, setPhase] = useState('idle');
   const [activeQuestion, setActiveQuestion] = useState(null);
   const [currentTrainee, setCurrentTrainee] = useState(null);
-  const [nominees, setNominees] = useState([]);
+  const [onDeck, setOnDeck] = useState(live.onDeck || [null, null, null]);
+  const [phase1Fill, setPhase1Fill] = useState(null);
+  const [phase1Run, setPhase1Run] = useState(0);
+  const [duelRun, setDuelRun] = useState(0);
+  const [duelWinnerSlot, setDuelWinnerSlot] = useState(null);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [shake, setShake] = useState(false);
   const [notice, setNotice] = useState('');
@@ -139,7 +152,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const onTick = () => playTick(880);
   const onLock = () => playTick(180, 0.3);
 
-  // initialize timer bar to full duration
   useEffect(() => {
     if (session.timerEnabled) timer.reset(session.timerDuration);
   }, []);
@@ -157,6 +169,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
                 eligiblePool: overrides.eligiblePool ?? eligiblePool,
                 doneMap: overrides.doneMap ?? doneMap,
                 passCounts: overrides.passCounts ?? passCounts,
+                onDeck: overrides.onDeck ?? onDeck,
               },
             }
           : s
@@ -164,27 +177,30 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     );
   };
 
-  const startBattle = () => {
+  // ── Phase 1 callbacks (slot machine fill) ──
+  const onSlotLock = (i, name) => setOnDeck((prev) => { const n = [...prev]; n[i] = name; return n; });
+  const onFillComplete = () => { setPhase1Fill(null); setPhase('revealed'); };
+
+  // ── Phase 2: Final Pick Duel (Space / Select button) ──
+  const runDuel = () => {
     if (phase !== 'revealed') return;
-    if (!eligiblePool.length || !nominees.length) {
-      setNotice('All trainees have been called! End the session or reset the pool.');
-      return;
-    }
+    if (onDeck.some((n) => !n)) return;
     setNotice('');
-    setPhase('spinning');
+    setPhase('dueling');
+    setDuelRun((r) => r + 1);
     timer.stop();
   };
 
-  // Called by NomineeTray with the winning name once the bounce completes.
-  const onLocked = (winner) => {
+  const onWinner = (winner, slot) => {
     if (!winner) return;
     setCurrentTrainee(winner);
-    setPhase('locking');
+    setDuelWinnerSlot(slot);
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 }, colors: ['#A3E635', '#38BDF8', '#4ADE80', '#ffffff'] });
-    setTimeout(() => {
-      setPhase('active');
-      if (session.timerEnabled) timer.restart(session.timerDuration);
-    }, 1200);
+  };
+
+  const onDuelComplete = () => {
+    setPhase('active');
+    if (session.timerEnabled) timer.restart(session.timerDuration);
   };
 
   // reveal a question tile (shared by manual click + auto-picker)
@@ -194,12 +210,29 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setCurrentTrainee(null);
     setAnswerRevealed(false);
     setResolveKind(null);
-    setNominees(sampleNominees(eligiblePool, 3));
+    setDuelWinnerSlot(null);
     if (session.timerEnabled) timer.reset(session.timerDuration);
-    setPhase('revealed');
+
+    // Phase 1: fill any vacant on-deck slots via the slot machine
+    const vacancies = onDeck.map((n, i) => (n === null ? i : -1)).filter((i) => i >= 0);
+    const used = new Set(onDeck.filter(Boolean));
+    const avail = eligiblePool.filter((n) => !used.has(n));
+    if (vacancies.length && avail.length) {
+      const fill = [null, null, null];
+      const src = [...avail];
+      for (const v of vacancies) {
+        if (!src.length) break;
+        const idx = Math.floor(Math.random() * src.length);
+        fill[v] = src.splice(idx, 1)[0];
+      }
+      setPhase1Fill(fill);
+      setPhase1Run((r) => r + 1);
+      setPhase('filling');
+    } else {
+      setPhase('revealed');
+    }
   };
 
-  // tile click only reveals the question (no auto-spin)
   const selectTile = (q) => {
     if (phase !== 'idle' || qSpinning) return;
     openQuestion(q);
@@ -242,7 +275,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     run();
   };
 
-  const pressRandomizer = () => startBattle();
+  const pressRandomizer = () => runDuel();
 
   const makeRecord = (status, score) => ({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -262,19 +295,23 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     const newRecords = [...records, rec];
     const newEligible = eligiblePool.filter((n) => n !== currentTrainee);
     const newDone = { ...doneMap, [activeQuestion.id]: true };
+    // Winner removed from on-deck (vacancy); 2 retained reshuffle into new positions.
+    const emptied = onDeck.map((n, i) => (i === duelWinnerSlot ? null : n));
+    const newDeck = shuffleSlots(emptied);
     setRecords(newRecords);
     setEligiblePool(newEligible);
     setDoneMap(newDone);
+    setOnDeck(newDeck);
     setResolveKind('correct');
     setPhase('resolving');
     timer.stop();
     confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 }, colors: ['#38BDF8', '#A3E635', '#4ADE80', '#ffffff'] });
-    persistAll({ records: newRecords, eligiblePool: newEligible, doneMap: newDone });
+    persistAll({ records: newRecords, eligiblePool: newEligible, doneMap: newDone, onDeck: newDeck });
     setTimeout(() => {
       setPhase('idle');
       setActiveQuestion(null);
       setCurrentTrainee(null);
-      setNominees([]);
+      setDuelWinnerSlot(null);
       setResolveKind(null);
     }, 1100);
   };
@@ -291,11 +328,12 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     persistAll({ records: newRecords });
     setTimeout(() => {
       setShake(false);
+      setOnDeck((prev) => shuffleSlots(prev)); // all 3 stay, positions reshuffle
       setCurrentTrainee(null);
-      setNominees(sampleNominees(eligiblePool, 3));
+      setDuelWinnerSlot(null);
       setResolveKind(null);
       if (session.timerEnabled) timer.reset(session.timerDuration);
-      setPhase('revealed'); // tile stays open, ready for another spin
+      setPhase('revealed'); // ready for another duel
     }, 900);
   };
 
@@ -308,9 +346,10 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setPassCounts(newPass);
     setRecords(newRecords);
     persistAll({ records: newRecords, passCounts: newPass });
-    // return to revealed with a fresh nominee trio (trainee stays in pool)
+    // reshuffle on-deck positions; all 3 stay (trainee remains in pool)
+    setOnDeck((prev) => shuffleSlots(prev));
     setCurrentTrainee(null);
-    setNominees(sampleNominees(eligiblePool, 3));
+    setDuelWinnerSlot(null);
     setPhase('revealed');
   };
 
@@ -325,7 +364,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       c: onCorrect,
       x: onWrong,
       p: onPass,
-      ' ': startBattle,
+      ' ': runDuel,
       r: pickRandomQuestion,
     },
     phase === 'idle' || phase === 'revealed' || phase === 'active'
@@ -350,7 +389,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
 
   const completedCount = Object.values(doneMap).filter(Boolean).length;
   const totalQuestions = sessionQuestions.length;
-  const showQuestion = phase === 'revealed' || phase === 'spinning' || phase === 'active' || phase === 'resolving';
+  const showQuestion = phase === 'filling' || phase === 'revealed' || phase === 'dueling' || phase === 'active' || phase === 'resolving';
 
   return (
     <div className="space-y-4">
@@ -459,7 +498,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         </div>
       </div>
 
-      {/* FOOTER: NAME field + Randomizer button + UP NEXT bar */}
+      {/* FOOTER: NAME field + Select button + ON-DECK SLOT MACHINE */}
       <GlassCard strong className="p-4 md:p-5">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
           {/* NAME field */}
@@ -469,43 +508,50 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
               names={eligiblePool.length ? eligiblePool : session.participantNames}
               spinning={false}
               result={currentTrainee}
-              placeholder={phase === 'spinning' ? 'Battle in progress\u2026' : phase === 'revealed' ? 'Press the Randomizer' : phase === 'idle' ? 'Awaiting selection' : '\u2014'}
+              placeholder={phase === 'dueling' ? 'Duel in progress\u2026' : phase === 'filling' ? 'Filling on-deck\u2026' : phase === 'revealed' ? 'Press Select to duel' : phase === 'idle' ? 'Awaiting selection' : '\u2014'}
             />
           </div>
 
-          {/* Randomizer button */}
+          {/* Select button */}
           <div className="flex items-center justify-center">
             <button
               onClick={pressRandomizer}
               disabled={phase !== 'revealed'}
+              title="Select Active Reciter (Space)"
               className={`relative h-20 w-20 sm:h-24 sm:w-24 rounded-full flex flex-col items-center justify-center font-display font-bold transition-all shrink-0 ${
                 phase === 'revealed'
                   ? 'bg-gradient-to-br from-primary to-accent2 text-primary-foreground glow-primary animate-pulse-glow hover:scale-105'
-                  : phase === 'spinning'
+                  : phase === 'dueling'
                   ? 'bg-foreground/10 text-primary'
                   : 'bg-foreground/5 text-muted-foreground/40 cursor-not-allowed'
               }`}
             >
-              {phase === 'spinning' ? (
+              {phase === 'dueling' ? (
                 <Loader2 className="h-7 w-7 animate-spin" />
               ) : (
                 <>
                   <Shuffle className="h-6 w-6" />
-                  <span className="text-[11px] mt-0.5">Spin</span>
+                  <span className="text-[11px] mt-0.5">Select</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* NOMINEE TRAY */}
-        {['revealed', 'spinning', 'locking'].includes(phase) && nominees.length > 0 && (
+        {/* ON-DECK SLOT MACHINE */}
+        {['filling', 'revealed', 'dueling', 'active', 'resolving'].includes(phase) && onDeck.some(Boolean) && (
           <div className="mt-4">
-            <NomineeTray
-              nominees={nominees}
-              spinning={phase === 'spinning'}
-              locked={phase === 'locking'}
-              onLocked={onLocked}
+            <OnDeckMachine
+              slots={onDeck}
+              fillNames={phase1Fill}
+              fillRun={phase1Run}
+              duelRun={duelRun}
+              resolveKind={resolveKind}
+              roster={session.participantNames}
+              onSlotLock={onSlotLock}
+              onFillComplete={onFillComplete}
+              onWinner={onWinner}
+              onDuelComplete={onDuelComplete}
             />
           </div>
         )}
