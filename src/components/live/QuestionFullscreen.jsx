@@ -40,7 +40,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
         <div
           ref={containerRef}
           className="w-full max-w-5xl overflow-hidden flex items-center justify-center"
-          style={{ minHeight: isEssay ? '14vh' : '8vh', maxHeight: isEssay ? '66vh' : '40vh' }}
+          style={{ height: isEssay ? '60vh' : '40vh' }}
         >
           <p ref={textRef} className="font-display font-bold leading-tight text-center break-words text-foreground">
             {question.text}
