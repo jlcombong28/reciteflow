@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TypeToolbar from '@/components/TypeToolbar';
@@ -8,17 +8,16 @@ import TypeToolbar from '@/components/TypeToolbar';
  * single minimal fluid text-size slider. Supports essay (full-height) and
  * multiple-choice layouts. No special marking is shown for essay questions.
  */
-export default function QuestionCanvas({ question, revealed, eliminated = [], pickedWrong = null, interactive = false, onPickOption }) {
+export default function QuestionCanvas({ question, revealed, eliminated = [], pickedWrong = null, interactive = false, onPickOption, zoomPct = 100, onZoom }) {
   const isEssay = question?.type === 'essay';
-  const [zoomPct, setZoomPct] = useState(100);
 
   // Keyboard hotkeys: Ctrl/Cmd + [ (shrink), ] (grow), 0 (reset)
   useEffect(() => {
     const onKey = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      if (e.key === ']') { e.preventDefault(); setZoomPct((z) => Math.min(200, z + 5)); }
-      else if (e.key === '[') { e.preventDefault(); setZoomPct((z) => Math.max(75, z - 5)); }
-      else if (e.key === '0') { e.preventDefault(); setZoomPct(100); }
+      if (e.key === ']') { e.preventDefault(); onZoom?.((z) => Math.min(200, z + 5)); }
+      else if (e.key === '[') { e.preventDefault(); onZoom?.((z) => Math.max(75, z - 5)); }
+      else if (e.key === '0') { e.preventDefault(); onZoom?.(100); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -55,7 +54,7 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
             )
           )}
         </div>
-        <TypeToolbar zoomPct={zoomPct} onZoom={setZoomPct} />
+        <TypeToolbar zoomPct={zoomPct} onZoom={onZoom} />
       </div>
 
       {/* Auto-fitting question text */}

@@ -132,6 +132,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [eliminatedOptions, setEliminatedOptions] = useState([]);
   const [selectedOption, setSelectedOption] = useState(null);
   const [fs, setFs] = useState(false);
+  const [zoomPct, setZoomPct] = useState(100);
 
   useEffect(() => {
     if (!activeQuestion) setFs(false);
@@ -444,7 +445,9 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       x: onWrong,
       p: onPass,
       ' ': runDuel,
+      s: runDuel,
       r: pickRandomQuestion,
+      z: () => setZoomPct(200),
       f: () => setFs((v) => !v),
     },
     phase === 'idle' || phase === 'revealed' || phase === 'active'
@@ -522,6 +525,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
                 pickedWrong={resolveKind === 'wrong' ? selectedOption : null}
                 interactive={phase === 'active' && !!currentTrainee}
                 onPickOption={onSelectOption}
+                zoomPct={zoomPct}
+                onZoom={setZoomPct}
               />
 
               {phase === 'active' && (
