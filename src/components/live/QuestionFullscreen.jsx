@@ -40,7 +40,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
         <div
           ref={containerRef}
           className="w-full max-w-5xl overflow-hidden flex items-center justify-center"
-          style={{ minHeight: '6vh', maxHeight: '32vh' }}
+          style={{ minHeight: isEssay ? '14vh' : '8vh', maxHeight: isEssay ? '66vh' : '40vh' }}
         >
           <p ref={textRef} className="font-display font-bold leading-tight text-center break-words text-foreground">
             {question.text}
@@ -60,7 +60,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
                   type="button"
                   disabled={!clickable}
                   onClick={() => onSelectOption?.(opt)}
-                  className={`rounded-2xl border px-6 py-6 flex items-center gap-4 transition-all w-full text-left text-xl md:text-2xl font-medium ${
+                  className={`rounded-2xl border px-7 py-7 flex items-center gap-5 transition-all w-full text-left text-2xl md:text-4xl font-medium ${
                     isPickedWrong
                       ? 'border-destructive bg-destructive/15 glow-danger animate-shake'
                       : isCorrect
@@ -70,7 +70,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
                       : 'border-foreground/10 bg-foreground/[0.03] opacity-70'
                   }`}
                 >
-                  <span className="h-10 w-10 shrink-0 rounded-xl bg-foreground/10 flex items-center justify-center text-base font-bold font-display">
+                  <span className="h-12 w-12 shrink-0 rounded-xl bg-foreground/10 flex items-center justify-center text-lg font-bold font-display">
                     {String.fromCharCode(65 + i)}
                   </span>
                   <span>{opt}</span>
