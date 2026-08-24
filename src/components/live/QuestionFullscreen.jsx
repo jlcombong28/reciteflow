@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Minimize2, Lightbulb } from 'lucide-react';
+import { Lightbulb } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TimerBar from '@/components/live/TimerBar';
 
@@ -27,18 +27,9 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-background/95 backdrop-blur-xl animate-fade-in">
-      {/* Top bar: synced timer + exit */}
-      <div className="flex items-center gap-3 p-4 md:p-5">
-        <div className="flex-1 max-w-3xl">
-          <TimerBar secondsLeft={timer?.secondsLeft} total={timer?.total} running={timer?.running} enabled={timer?.enabled} />
-        </div>
-        <button
-          onClick={onClose}
-          title="Exit fullscreen (Esc)"
-          className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition shrink-0"
-        >
-          <Minimize2 className="h-4 w-4 text-primary" /> Exit
-        </button>
+      {/* Bare timer bar across the top */}
+      <div className="w-full px-6 md:px-12 pt-6 pb-2">
+        <TimerBar secondsLeft={timer?.secondsLeft} total={timer?.total} running={timer?.running} enabled={timer?.enabled} bare />
       </div>
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 md:px-12 lg:px-20 pb-10 overflow-hidden">
