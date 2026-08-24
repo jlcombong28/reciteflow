@@ -659,6 +659,11 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         <QuestionFullscreen
           question={activeQuestion}
           revealed={answerRevealed || resolveKind === 'correct'}
+          eliminated={eliminatedOptions}
+          pickedWrong={resolveKind === 'wrong' ? selectedOption : null}
+          interactive={phase === 'active' && !!currentTrainee}
+          onSelectOption={onSelectOption}
+          timer={{ secondsLeft: timer.secondsLeft, total: session.timerDuration, running: timer.running, enabled: session.timerEnabled }}
           onClose={() => setFs(false)}
         />
       )}
