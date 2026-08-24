@@ -12,7 +12,7 @@ const MAX_FONT = 46; // px ceiling
  *
  * Returns refs to attach + the computed base font size in px.
  */
-export function useAutoFitText(text, zoomPct = 100, deps = []) {
+export function useAutoFitText(text, zoomPct = 100, deps = [], maxFont = MAX_FONT) {
   const containerRef = useRef(null);
   const textRef = useRef(null);
   const [baseFont, setBaseFont] = useState(24);
@@ -30,7 +30,7 @@ export function useAutoFitText(text, zoomPct = 100, deps = []) {
     if (!availH || !availW) return;
 
     let lo = MIN_FONT;
-    let hi = MAX_FONT;
+    let hi = maxFont;
     let best = MIN_FONT;
     while (lo <= hi) {
       const mid = Math.floor((lo + hi) / 2);

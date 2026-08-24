@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2,
 } from 'lucide-react';
+import QuestionFullscreen from '@/components/live/QuestionFullscreen';
 import GlassCard from '@/components/GlassCard';
 import NumberGrid from '@/components/NumberGrid';
 import QuestionCanvas from '@/components/QuestionCanvas';
@@ -130,6 +131,11 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [lockedId, setLockedId] = useState(null);
   const [eliminatedOptions, setEliminatedOptions] = useState([]);
   const [selectedOption, setSelectedOption] = useState(null);
+  const [fs, setFs] = useState(false);
+
+  useEffect(() => {
+    if (!activeQuestion) setFs(false);
+  }, [activeQuestion]);
 
   const timer = useTimer();
   const spinTimeout = useRef(null);
@@ -439,6 +445,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       p: onPass,
       ' ': runDuel,
       r: pickRandomQuestion,
+      f: () => setFs((v) => !v),
     },
     phase === 'idle' || phase === 'revealed' || phase === 'active'
   );
@@ -500,7 +507,14 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         {/* LEFT ~60% */}
         <div className={phase === 'idle' ? 'hidden' : `lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
           {showQuestion && activeQuestion ? (
-            <GlassCard className={`p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
+            <GlassCard className={`relative p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
+              <button
+                onClick={() => setFs(true)}
+                title="Fullscreen question (F)"
+                className="absolute top-3 right-3 h-9 w-9 rounded-xl glass flex items-center justify-center hover:bg-foreground/10 transition z-10"
+              >
+                <Maximize2 className="h-4 w-4 text-primary" />
+              </button>
               <QuestionCanvas
                 question={activeQuestion}
                 revealed={answerRevealed || resolveKind === 'correct'}
@@ -635,6 +649,14 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
           </div>
         )}
       </GlassCard>
+
+      {fs && activeQuestion && (
+        <QuestionFullscreen
+          question={activeQuestion}
+          revealed={answerRevealed || resolveKind === 'correct'}
+          onClose={() => setFs(false)}
+        />
+      )}
     </div>
   );
 }
