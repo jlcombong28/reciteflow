@@ -234,17 +234,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         setEliminatedOptions((prev) => (prev.includes(opt) ? prev : [...prev, opt]));
         setAnswerRevealed(true);
         setResolveKind(null);
-        setTimeout(() => {
-          const newDone = { ...doneMap, [activeQuestion.id]: true };
-          setDoneMap(newDone);
-          persistAll({ doneMap: newDone });
-          setPhase('idle');
-          setActiveQuestion(null);
-          setCurrentTrainee(null);
-          setDuelWinnerSlot(null);
-          setAnswerRevealed(false);
-          setEliminatedOptions([]);
-        }, 1800);
       }, 800);
       return;
     }
