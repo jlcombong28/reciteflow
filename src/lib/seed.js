@@ -5,6 +5,7 @@ export function uid() {
 }
 
 export const DEFAULT_TRAINERS = [
+  'LESTER',
   'Coach Mira',
   'Coach David',
   'Coach Lena',

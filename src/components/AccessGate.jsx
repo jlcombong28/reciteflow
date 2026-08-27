@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { User, ArrowRight, Building2, Clock, BarChart3, Scale, Shield, ChevronDown } from 'lucide-react';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 
 const FEATURES = [
   { icon: Scale, label: 'Fair Selection' },
@@ -10,9 +11,16 @@ const FEATURES = [
 ];
 
 export default function AccessGate({ onUnlock }) {
-  const [trainers] = useLocalStorage('trainers', []);
+  const [cloudTrainers] = useSyncedCollection('Trainer', []);
   const [accessCode] = useLocalStorage('rf-access-code', '0000');
-  const [trainer, setTrainer] = useState('');
+  const trainers = useMemo(() => {
+    const list = [...cloudTrainers];
+    if (!list.some((t) => (t.name || '').toLowerCase() === 'lester')) {
+      list.unshift({ id: 'lester-default', name: 'LESTER', createdAt: new Date().toISOString() });
+    }
+    return list;
+  }, [cloudTrainers]);
+  const [trainer, setTrainer] = useState('LESTER');
   const [code, setCode] = useState('');
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
