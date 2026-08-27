@@ -7,7 +7,9 @@ import { AuthProvider } from '@/lib/AuthContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
 import ScrollToTop from './components/ScrollToTop';
 import Layout from '@/components/Layout';
-import { ensureSeed } from '@/lib/seed';
+import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { bootstrapCloud } from '@/lib/cloudData';
 
 import Dashboard from '@/pages/Dashboard';
 import SessionSetup from '@/pages/SessionSetup';
@@ -18,9 +20,23 @@ import Reports from '@/pages/Reports';
 import Settings from '@/pages/Settings';
 import AppGate from '@/components/AppGate';
 
-ensureSeed();
-
 function App() {
+  const [cloudReady, setCloudReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    bootstrapCloud().finally(() => { if (active) setCloudReady(true); });
+    return () => { active = false; };
+  }, []);
+
+  if (!cloudReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-sm text-muted-foreground">Syncing your workspace…</p>
+      </div>
+    );
+  }
+
   return (
     <AuthProvider>
       <ThemeProvider>

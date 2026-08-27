@@ -1,4 +1,5 @@
 import { loadData } from './storage';
+import { getSnapshot } from './cloudData';
 
 const ADMIN_PASSCODE = '0000';
 
@@ -114,10 +115,10 @@ export function exportSessionReportExcel(session, records) {
 
 export function exportJSONBackup() {
   const data = {
-    trainers: loadData('trainers', []),
-    questions: loadData('questions', []),
-    questionSets: loadData('questionSets', []),
-    sessions: loadData('sessions', []),
+    trainers: getSnapshot('Trainer'),
+    questions: getSnapshot('Question'),
+    questionSets: getSnapshot('QuestionSet'),
+    sessions: getSnapshot('Session'),
     exportedAt: new Date().toISOString(),
   };
   downloadFile(`reciteflow_backup_${Date.now()}.json`, JSON.stringify(data, null, 2), 'application/json');

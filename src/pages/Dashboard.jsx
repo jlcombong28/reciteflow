@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Users, Library, Radio, FileBarChart, Settings2, Plus, ArrowRight, Clock, Layers } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 
 export default function Dashboard() {
-  const [trainers] = useLocalStorage('trainers', []);
-  const [questions] = useLocalStorage('questions', []);
-  const [sets] = useLocalStorage('questionSets', []);
-  const [sessions] = useLocalStorage('sessions', []);
+  const [trainers] = useSyncedCollection('Trainer', []);
+  const [questions] = useSyncedCollection('Question', []);
+  const [sets] = useSyncedCollection('QuestionSet', []);
+  const [sessions] = useSyncedCollection('Session', []);
 
   const stats = [
     { label: 'Trainers', value: trainers.length, icon: Users, to: '/trainers', tint: 'text-primary' },

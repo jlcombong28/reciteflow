@@ -1,0 +1,55 @@
+{
+  "name": "Question",
+  "type": "object",
+  "properties": {
+    "ref_id": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "mc",
+        "essay"
+      ],
+      "default": "mc"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "correctAnswer": {
+      "type": "string",
+      "default": ""
+    },
+    "group": {
+      "type": "string",
+      "default": ""
+    },
+    "authorTrainerName": {
+      "type": "string",
+      "default": ""
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "lastModifiedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "ref_id",
+    "text"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": true
+  }
+}

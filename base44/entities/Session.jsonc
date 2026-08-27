@@ -1,0 +1,76 @@
+{
+  "name": "Session",
+  "type": "object",
+  "properties": {
+    "ref_id": {
+      "type": "string"
+    },
+    "trainerName": {
+      "type": "string"
+    },
+    "batchName": {
+      "type": "string"
+    },
+    "batchCode": {
+      "type": "string",
+      "default": ""
+    },
+    "datetime": {
+      "type": "string"
+    },
+    "participantNames": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "questionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "timerEnabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "timerDuration": {
+      "type": "number",
+      "default": 30
+    },
+    "status": {
+      "type": "string",
+      "default": "active"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "default": []
+    },
+    "liveState": {
+      "type": "object",
+      "default": {}
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "endedAt": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "required": [
+    "ref_id",
+    "batchName"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": true
+  }
+}

@@ -4,13 +4,13 @@ export function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-const DEFAULT_TRAINERS = [
+export const DEFAULT_TRAINERS = [
   'Coach Mira',
   'Coach David',
   'Coach Lena',
 ];
 
-const DEFAULT_QUESTIONS = [
+export const DEFAULT_QUESTIONS = [
   {
     id: uid(),
     text: 'The primary goal of formative assessment is to assign final grades.',

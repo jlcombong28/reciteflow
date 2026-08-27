@@ -12,15 +12,15 @@ import TimerBar from '@/components/live/TimerBar';
 import FooterName from '@/components/live/FooterName';
 import OnDeckMachine from '@/components/live/OnDeckMachine';
 import HotkeyBar from '@/components/live/HotkeyBar';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useTimer } from '@/hooks/useTimer';
 
 export default function LiveStage() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const [sessions, setSessions] = useLocalStorage('sessions', []);
-  const [questions] = useLocalStorage('questions', []);
+  const [sessions, setSessions] = useSyncedCollection('Session', []);
+  const [questions] = useSyncedCollection('Question', []);
 
   if (!sessionId) return <SessionPicker sessions={sessions} />;
 

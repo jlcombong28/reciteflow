@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings2, Users, ClipboardPaste, Library, Clock, Layers, Check, X, Play, User, Calendar } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
 import { parseRoster } from '@/lib/export';
 
 export default function SessionSetup() {
   const navigate = useNavigate();
-  const [trainers] = useLocalStorage('trainers', []);
-  const [questions] = useLocalStorage('questions', []);
-  const [sets] = useLocalStorage('questionSets', []);
-  const [sessions, setSessions] = useLocalStorage('sessions', []);
+  const [trainers] = useSyncedCollection('Trainer', []);
+  const [questions] = useSyncedCollection('Question', []);
+  const [sets] = useSyncedCollection('QuestionSet', []);
+  const [sessions, setSessions] = useSyncedCollection('Session', []);
 
   const [trainerName, setTrainerName] = useState(trainers[0]?.name || '');
   const [batchName, setBatchName] = useState('');

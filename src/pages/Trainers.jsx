@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Users, UserPlus, Pencil, Trash2, ShieldCheck, X } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import PasscodeGate from '@/components/PasscodeGate';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
 
 export default function Trainers() {
   const [unlocked, setUnlocked] = useState(false);
-  const [trainers, setTrainers] = useLocalStorage('trainers', []);
+  const [trainers, setTrainers] = useSyncedCollection('Trainer', []);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');

@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Library, Plus, Pencil, Trash2, X, Layers, Check, PenLine, ListChecks, FileDown, Upload } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 import { useToast } from '@/components/ui/use-toast';
 import { uid } from '@/lib/seed';
 import { downloadQuestionTemplate, parseQuestionsFromFile } from '@/lib/questionImport';
@@ -15,9 +15,9 @@ const EMPTY = {
 };
 
 export default function QuestionBank() {
-  const [trainers] = useLocalStorage('trainers', []);
-  const [questions, setQuestions] = useLocalStorage('questions', []);
-  const [sets, setSets] = useLocalStorage('questionSets', []);
+  const [trainers] = useSyncedCollection('Trainer', []);
+  const [questions, setQuestions] = useSyncedCollection('Question', []);
+  const [sets, setSets] = useSyncedCollection('QuestionSet', []);
   const [editing, setEditing] = useState(null); // question being edited/new
   const [filter, setFilter] = useState('all'); // all | mc | essay
   const [tab, setTab] = useState('questions'); // questions | sets

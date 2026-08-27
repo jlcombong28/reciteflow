@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileBarChart, Download, ChevronRight, CheckCircle2, XCircle, RotateCw, Calendar, Users, Hash, Radio, Trash2, DatabaseBackup } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useSyncedCollection } from '@/lib/cloudData';
 import { exportSessionReportExcel, exportJSONBackup } from '@/lib/export';
 
 export default function Reports() {
-  const [sessions, setSessions] = useLocalStorage('sessions', []);
-  const [questions] = useLocalStorage('questions', []);
+  const [sessions, setSessions] = useSyncedCollection('Session', []);
+  const [questions] = useSyncedCollection('Question', []);
   const [selectedId, setSelectedId] = useState(sessions[0]?.id || null);
 
   const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
