@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Lightbulb } from 'lucide-react';
+import { Lightbulb, User } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TimerBar from '@/components/live/TimerBar';
 
@@ -8,7 +8,7 @@ import TimerBar from '@/components/live/TimerBar';
  * Shows the question text (auto-scaled), larger multiple-choice options, and a
  * synced timer bar. Option interaction mirrors the stage so state stays in sync.
  */
-export default function QuestionFullscreen({ question, revealed, eliminated = [], pickedWrong = null, interactive = false, onSelectOption, timer, onClose }) {
+export default function QuestionFullscreen({ question, revealed, eliminated = [], pickedWrong = null, interactive = false, onSelectOption, timer, onClose, traineeName }) {
   const { containerRef, textRef } = useAutoFitText(question?.text, 100, [question?.id], 200);
 
   useEffect(() => {
@@ -85,6 +85,14 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
           </div>
         )}
       </div>
+
+      {traineeName && (
+        <div className="shrink-0 pb-8 px-6 flex items-center justify-center gap-3">
+          <User className="h-5 w-5 text-muted-foreground" />
+          <span className="text-sm uppercase tracking-[0.25em] text-muted-foreground">Reciter</span>
+          <span className="font-display font-bold text-2xl md:text-4xl text-primary">{traineeName}</span>
+        </div>
+      )}
     </div>
   );
 }

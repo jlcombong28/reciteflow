@@ -5,6 +5,7 @@ import {
   Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X,
 } from 'lucide-react';
 import QuestionFullscreen from '@/components/live/QuestionFullscreen';
+import NameReveal from '@/components/live/NameReveal';
 import GlassCard from '@/components/GlassCard';
 import NumberGrid from '@/components/NumberGrid';
 import QuestionCanvas from '@/components/QuestionCanvas';
@@ -133,6 +134,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const [selectedOption, setSelectedOption] = useState(null);
   const [fs, setFs] = useState(false);
   const [zoomPct, setZoomPct] = useState(100);
+  const [nameReveal, setNameReveal] = useState(null);
 
   useEffect(() => {
     if (!activeQuestion) setFs(false);
@@ -185,6 +187,24 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
           : s
       )
     );
+  };
+
+  // Move a trainee to the back of the eligible queue, vacate their on-deck slot,
+  // and pull a fresh name into that slot so the next duel uses a different set.
+  const rotateTraineeToBack = (name, slot) => {
+    if (!name) return;
+    const targetSlot = slot != null ? slot : onDeck.findIndex((n) => n === name);
+    const pool = [...eligiblePool];
+    const i = pool.indexOf(name);
+    if (i >= 0) { pool.splice(i, 1); pool.push(name); }
+    const emptied = onDeck.map((n, idx) => (idx === targetSlot ? null : n));
+    const used = new Set(emptied.filter(Boolean));
+    const fresh = pool.find((n) => !used.has(n) && n !== name);
+    const deck = [...emptied];
+    if (fresh && targetSlot >= 0) deck[targetSlot] = fresh;
+    setEligiblePool(pool);
+    setOnDeck(deck);
+    persistAll({ eligiblePool: pool, onDeck: deck });
   };
 
   // ── Phase 1 callbacks (slot machine fill) ──
@@ -242,7 +262,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
       setShake(false);
       setSelectedOption(null);
       setEliminatedOptions((prev) => (prev.includes(opt) ? prev : [...prev, opt]));
-      setOnDeck((prev) => shuffleSlots(prev));
+      rotateTraineeToBack(currentTrainee, duelWinnerSlot);
       setCurrentTrainee(null);
       setDuelWinnerSlot(null);
       setResolveKind(null);
@@ -256,6 +276,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     if (!winner) return;
     setCurrentTrainee(winner);
     setDuelWinnerSlot(slot);
+    setNameReveal(winner);
+    setTimeout(() => setNameReveal(null), 3000);
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.7 }, colors: ['#A3E635', '#38BDF8', '#4ADE80', '#ffffff'] });
   };
 
@@ -393,7 +415,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     persistAll({ records: newRecords });
     setTimeout(() => {
       setShake(false);
-      setOnDeck((prev) => shuffleSlots(prev)); // all 3 stay, positions reshuffle
+      rotateTraineeToBack(currentTrainee, duelWinnerSlot);
       setCurrentTrainee(null);
       setDuelWinnerSlot(null);
       setResolveKind(null);
@@ -412,8 +434,8 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     setPassCounts(newPass);
     setRecords(newRecords);
     persistAll({ records: newRecords, passCounts: newPass });
-    // reshuffle on-deck positions; all 3 stay (trainee remains in pool)
-    setOnDeck((prev) => shuffleSlots(prev));
+    // move passed person to back of queue, bring a fresh name on-deck
+    rotateTraineeToBack(currentTrainee, duelWinnerSlot);
     setCurrentTrainee(null);
     setDuelWinnerSlot(null);
     setResetRun((n) => n + 1);
@@ -678,8 +700,11 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
           onSelectOption={onSelectOption}
           timer={{ secondsLeft: timer.secondsLeft, total: session.timerDuration, running: timer.running, enabled: session.timerEnabled }}
           onClose={() => setFs(false)}
+          traineeName={currentTrainee}
         />
       )}
+
+      {nameReveal && <NameReveal name={nameReveal} />}
     </div>
   );
 }
