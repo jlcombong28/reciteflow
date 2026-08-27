@@ -32,23 +32,22 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
         <TimerBar secondsLeft={timer?.secondsLeft} total={timer?.total} running={timer?.running} enabled={timer?.enabled} bare />
       </div>
 
-      <div className="flex-1 flex flex-col items-center justify-center px-6 md:px-12 lg:px-20 pb-10 overflow-hidden">
-        <span className="mb-6 text-sm font-semibold px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
+      <div className="flex-1 flex flex-col items-center justify-center px-6 md:px-12 lg:px-20 pb-8 min-h-0 overflow-hidden">
+        <span className="mb-4 shrink-0 text-sm font-semibold px-3 py-1 rounded-full bg-primary/15 text-primary border border-primary/30">
           {isEssay ? 'Essay' : isTrueFalse ? 'True / False' : 'Multiple Choice'}
         </span>
 
         <div
           ref={containerRef}
-          className="w-full max-w-5xl overflow-hidden flex items-center justify-center"
-          style={{ height: isEssay ? '60vh' : '40vh' }}
+          className="w-full max-w-5xl flex-1 min-h-0 flex items-center justify-center overflow-hidden"
         >
-          <p ref={textRef} className="font-display font-bold leading-tight text-center break-words text-foreground">
+          <p ref={textRef} className="w-full font-display font-bold leading-tight text-center break-words text-foreground">
             {question.text}
           </p>
         </div>
 
         {!isEssay && options.length > 0 && (
-          <div className={`mt-8 w-full max-w-5xl grid ${gridCols} gap-4`}>
+          <div className={`mt-6 w-full max-w-5xl shrink-0 grid ${gridCols} gap-3 md:gap-4`}>
             {options.map((opt, i) => {
               if (eliminated.includes(opt)) return null;
               const isCorrect = revealed && opt === question.correctAnswer;
@@ -60,7 +59,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
                   type="button"
                   disabled={!clickable}
                   onClick={() => onSelectOption?.(opt)}
-                  className={`rounded-2xl border px-7 py-7 flex items-center gap-5 transition-all w-full text-left text-2xl md:text-4xl font-medium ${
+                  className={`rounded-2xl border px-6 py-5 flex items-center gap-4 transition-all w-full text-left text-2xl md:text-3xl font-medium ${
                     isPickedWrong
                       ? 'border-destructive bg-destructive/15 glow-danger animate-shake'
                       : isCorrect
@@ -70,7 +69,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
                       : 'border-foreground/10 bg-foreground/[0.03] opacity-70'
                   }`}
                 >
-                  <span className="h-12 w-12 shrink-0 rounded-xl bg-foreground/10 flex items-center justify-center text-lg font-bold font-display">
+                  <span className="h-10 w-10 shrink-0 rounded-xl bg-foreground/10 flex items-center justify-center text-base font-bold font-display">
                     {String.fromCharCode(65 + i)}
                   </span>
                   <span>{opt}</span>
