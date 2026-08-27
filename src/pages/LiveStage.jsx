@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X,
 } from 'lucide-react';
 import QuestionFullscreen from '@/components/live/QuestionFullscreen';
 import GlassCard from '@/components/GlassCard';
@@ -316,8 +316,15 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
 
   // Question Matrix Roulette — decelerating sweep then auto-open
   const pickRandomQuestion = () => {
-    if (phase !== 'idle' || qSpinning) return;
-    const avail = sessionQuestions.filter((q) => !doneMap[q.id]);
+    const revealed = answerRevealed || resolveKind === 'correct';
+    if ((phase !== 'idle' && !revealed) || qSpinning) return;
+    let baseDone = doneMap;
+    if (revealed && activeQuestion && !doneMap[activeQuestion.id]) {
+      baseDone = { ...doneMap, [activeQuestion.id]: true };
+      setDoneMap(baseDone);
+      persistAll({ doneMap: baseDone });
+    }
+    const avail = sessionQuestions.filter((q) => !baseDone[q.id]);
     if (!avail.length) return;
     setQSpinning(true);
     setNotice('');
@@ -383,15 +390,6 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     timer.stop();
     confetti({ particleCount: 140, spread: 85, origin: { y: 0.6 }, colors: ['#38BDF8', '#A3E635', '#4ADE80', '#ffffff'] });
     persistAll({ records: newRecords, eligiblePool: newEligible, doneMap: newDone, onDeck: newDeck });
-    setTimeout(() => {
-      setPhase('idle');
-      setActiveQuestion(null);
-      setCurrentTrainee(null);
-      setDuelWinnerSlot(null);
-      setResolveKind(null);
-      setEliminatedOptions([]);
-      setSelectedOption(null);
-    }, 1100);
   };
 
   const onWrong = () => {
@@ -436,6 +434,21 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
   const revealAnswer = () => {
     if (phase !== 'active' || !activeQuestion || activeQuestion.type === 'essay') return;
     setAnswerRevealed(true);
+  };
+
+  const closeQuestion = () => {
+    if (!activeQuestion) return;
+    const newDone = { ...doneMap, [activeQuestion.id]: true };
+    setDoneMap(newDone);
+    persistAll({ doneMap: newDone });
+    setPhase('idle');
+    setActiveQuestion(null);
+    setCurrentTrainee(null);
+    setDuelWinnerSlot(null);
+    setAnswerRevealed(false);
+    setResolveKind(null);
+    setEliminatedOptions([]);
+    setSelectedOption(null);
   };
 
   useHotkeys(
@@ -511,13 +524,24 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
         <div className={phase === 'idle' ? 'hidden' : `lg:col-span-3 ${shake ? 'animate-shake' : ''}`}>
           {showQuestion && activeQuestion ? (
             <GlassCard className={`relative p-5 md:p-7 min-h-[340px] flex flex-col ${resolveKind === 'correct' ? 'glow-accent2' : ''} ${resolveKind === 'wrong' ? 'glow-danger' : ''}`}>
-              <button
-                onClick={() => setFs(true)}
-                title="Fullscreen question (F)"
-                className="absolute top-3 right-3 h-9 w-9 rounded-xl glass flex items-center justify-center hover:bg-foreground/10 transition z-10"
-              >
-                <Maximize2 className="h-4 w-4 text-primary" />
-              </button>
+              <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+                {(answerRevealed || resolveKind === 'correct') && (
+                  <button
+                    onClick={closeQuestion}
+                    title="Close question"
+                    className="h-9 w-9 rounded-xl glass flex items-center justify-center hover:bg-destructive/15 hover:text-destructive transition"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setFs(true)}
+                  title="Fullscreen question (F)"
+                  className="h-9 w-9 rounded-xl glass flex items-center justify-center hover:bg-foreground/10 transition"
+                >
+                  <Maximize2 className="h-4 w-4 text-primary" />
+                </button>
+              </div>
               <QuestionCanvas
                 question={activeQuestion}
                 revealed={answerRevealed || resolveKind === 'correct'}
@@ -562,7 +586,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
           <GlassCard className="p-6 h-full transition-all duration-500 relative">
             <button
               onClick={pickRandomQuestion}
-              disabled={qSpinning || phase !== 'idle' || !sessionQuestions.some((q) => !doneMap[q.id])}
+              disabled={qSpinning || (phase !== 'idle' && !(answerRevealed || resolveKind === 'correct')) || !sessionQuestions.some((q) => !doneMap[q.id])}
               title="Pick random question (R)"
               className="absolute -top-4 right-5 h-14 w-14 rounded-2xl bg-accent2 text-accent2-foreground shadow-xl glow-accent2 hover:scale-105 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center"
             >
