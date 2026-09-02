@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { X, Plus, Check, Search, Layers, ListChecks } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import ExpirationField from '@/components/test/ExpirationField';
 import { uid } from '@/lib/seed';
 
 const EMPTY = {
@@ -137,7 +138,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
             <Field label="Time limit (minutes)"><input type="number" min={1} value={form.timeLimitMinutes} onChange={(e) => set({ timeLimitMinutes: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Pass mark (%)"><input type="number" min={0} max={100} value={form.passMark} onChange={(e) => set({ passMark: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Max attempts / email"><input type="number" min={1} value={form.maxAttemptsPerEmail} onChange={(e) => set({ maxAttemptsPerEmail: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
-            <Field label="Expiration date & time (optional)"><input type="datetime-local" value={form.expirationDate ? form.expirationDate.slice(0, 16) : ''} onChange={(e) => set({ expirationDate: e.target.value ? new Date(e.target.value).toISOString() : '' })} className="glass-input w-full px-4 py-2.5" /></Field>
+            <ExpirationField value={form.expirationDate} onChange={(v) => set({ expirationDate: v })} />
           </div>
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
