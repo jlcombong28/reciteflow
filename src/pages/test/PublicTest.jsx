@@ -38,9 +38,9 @@ export default function PublicTest() {
         const t = toApp(rec);
         if (t.expirationDate && new Date(t.expirationDate) < new Date()) { setTest(t); setPhase('expired'); return; }
         setTest(t);
-        const allQ = await base44.entities.Question.list('-created_date', 500);
+        const needed = await base44.entities.Question.filter({ ref_id: { $in: t.questionIds || [] } });
         if (!active) return;
-        setBankQuestions(allQ.map(toApp));
+        setBankQuestions(needed.map(toApp));
         setPhase('landing');
       } catch {
         if (active) setPhase('notfound');
