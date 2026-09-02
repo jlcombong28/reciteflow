@@ -16,7 +16,9 @@ export function shuffle(arr) {
  * Randomization is computed here so each examinee can see a different layout.
  */
 export function buildAttemptQuestions(test, questions) {
-  let qs = questions.filter((q) => (test.questionIds || []).includes(q.id));
+  let qs = questions
+    .filter((q) => (test.questionIds || []).includes(q.id))
+    .filter((q) => q.type !== 'essay' && Array.isArray(q.options) && q.options.length > 0);
   if (test.randomizeQuestionOrder) qs = shuffle(qs);
   return qs.map((q) => ({
     id: q.id,
