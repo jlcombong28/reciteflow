@@ -16,6 +16,7 @@ const EMPTY = {
   randomizeQuestionOrder: true,
   randomizeChoiceOrder: true,
   passMark: 50,
+  answerRevealMode: 'never',
 };
 
 export default function TestEditor({ editing, questions, sets, trainers, onSave, onClose }) {
@@ -53,6 +54,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
       timeLimitMinutes: Number(form.timeLimitMinutes) || 30,
       randomizeQuestionOrder: !!form.randomizeQuestionOrder,
       randomizeChoiceOrder: !!form.randomizeChoiceOrder,
+      answerRevealMode: form.answerRevealMode || 'never',
       passMark: Number(form.passMark) || 0,
       status: form.status || 'active',
       createdByTrainerName: form.createdByTrainerName || '',
@@ -144,6 +146,14 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <Toggle label="Randomize questions" on={form.randomizeQuestionOrder} onToggle={() => set({ randomizeQuestionOrder: !form.randomizeQuestionOrder })} />
             <Toggle label="Randomize choices" on={form.randomizeChoiceOrder} onToggle={() => set({ randomizeChoiceOrder: !form.randomizeChoiceOrder })} />
+          </div>
+
+          <div>
+            <label className="text-sm text-muted-foreground">Answer reveal</label>
+            <div className="flex gap-1 glass rounded-xl p-1 mt-1 w-fit">
+              <button onClick={() => set({ answerRevealMode: 'after_each' })} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition ${form.answerRevealMode === 'after_each' ? 'bg-foreground/10 text-primary' : 'text-muted-foreground'}`}>Show after each</button>
+              <button onClick={() => set({ answerRevealMode: 'never' })} className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition ${form.answerRevealMode !== 'after_each' ? 'bg-foreground/10 text-primary' : 'text-muted-foreground'}`}>Don't show</button>
+            </div>
           </div>
         </div>
 

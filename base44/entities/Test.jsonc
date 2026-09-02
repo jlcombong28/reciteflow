@@ -43,6 +43,14 @@
       "type": "number",
       "default": 50
     },
+    "answerRevealMode": {
+      "type": "string",
+      "enum": [
+        "after_each",
+        "never"
+      ],
+      "default": "never"
+    },
     "status": {
       "type": "string",
       "default": "active"

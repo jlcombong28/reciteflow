@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { ChevronLeft, ChevronRight, Flag, Flame, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Flame, CheckCircle2, XCircle } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 
 /**
@@ -17,6 +17,7 @@ export default function TestRunner({ test, questions, onSubmit }) {
 
   const total = questions.length;
   const q = questions[idx];
+  const revealAnswers = (test.answerRevealMode || 'never') === 'after_each';
   const answeredCount = answers.filter((a) => a.chosen).length;
 
   const finish = (finalAnswers) => {
@@ -63,7 +64,15 @@ export default function TestRunner({ test, questions, onSubmit }) {
         <div className="flex-1 h-2 rounded-full bg-foreground/10 overflow-hidden">
           <div className="h-full bg-gradient-to-r from-primary to-accent2 transition-all" style={{ width: `${(answeredCount / total) * 100}%` }} />
         </div>
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-accent2"><Flame className="h-4 w-4" /> {streak}</span>
+        {streak > 0 ? (
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition-all ${streak >= 3 ? 'bg-accent2/20 text-accent2 glow-accent2 animate-pulse-glow' : 'bg-accent2/10 text-accent2'}`} style={{ fontSize: `${0.875 + Math.min(streak, 6) * 0.03}rem` }}>
+            <Flame className="h-4 w-4" /> {streak} streak
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium bg-foreground/5 text-muted-foreground">
+            <Flame className="h-4 w-4 opacity-40" /> 0
+          </span>
+        )}
       </div>
 
       <GlassCard strong className="p-6 md:p-8 flex-1 flex flex-col animate-rise" key={q.id}>
@@ -73,16 +82,29 @@ export default function TestRunner({ test, questions, onSubmit }) {
         <div className="mt-6 grid gap-3">
           {q.options.map((opt, i) => {
             const chosen = answers[idx].chosen === opt;
+            const reveal = revealAnswers && !!answers[idx].chosen;
+            const isCorrect = opt === q.correctAnswer;
+            const cls = reveal
+              ? isCorrect
+                ? 'border-accent2 bg-accent2/15 glow-accent2'
+                : chosen
+                  ? 'border-destructive bg-destructive/15'
+                  : 'border-foreground/10 bg-foreground/5 opacity-60'
+              : chosen
+                ? 'border-primary bg-primary/15'
+                : 'border-foreground/10 bg-foreground/5 hover:border-primary/40';
             return (
               <button
                 key={i}
                 onClick={() => choose(opt)}
                 disabled={!!answers[idx].chosen}
-                className={`rounded-xl border px-5 py-4 flex items-center gap-3 text-left transition-all w-full ${chosen ? 'border-primary bg-primary/15' : 'border-foreground/10 bg-foreground/5 hover:border-primary/40'} disabled:cursor-default`}
+                className={`rounded-xl border px-5 py-4 flex items-center gap-3 text-left transition-all w-full ${cls} disabled:cursor-default`}
               >
                 <span className="h-8 w-8 shrink-0 rounded-lg bg-foreground/10 flex items-center justify-center text-sm font-bold font-display">{String.fromCharCode(65 + i)}</span>
                 <span className="font-medium">{opt}</span>
-                {chosen && <CheckCircle2 className="h-5 w-5 text-primary ml-auto" />}
+                {reveal && isCorrect && <CheckCircle2 className="h-5 w-5 text-accent2 ml-auto" />}
+                {reveal && chosen && !isCorrect && <XCircle className="h-5 w-5 text-destructive ml-auto" />}
+                {!reveal && chosen && <CheckCircle2 className="h-5 w-5 text-primary ml-auto" />}
               </button>
             );
           })}

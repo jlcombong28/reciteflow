@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, ListChecks, Target, Copy, Trash2, Pencil, Link2, Check, Users } from 'lucide-react';
+import { Clock, ListChecks, Target, Copy, Trash2, Pencil, Link2, Check, Users, Eye, EyeOff } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import { publicTestUrl } from '@/lib/testUtils';
 
@@ -30,6 +30,9 @@ export default function TestCard({ test, attempts, onEdit, onDelete, onCopy }) {
         <span className="flex items-center gap-1.5"><Clock className="h-4 w-4 text-primary" /> {test.timeLimitMinutes}m</span>
         <span className="flex items-center gap-1.5"><Target className="h-4 w-4 text-accent2" /> {test.passMark}%</span>
         <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" /> {used} attempts</span>
+        <span className={`flex items-center gap-1.5 ${test.answerRevealMode === 'after_each' ? 'text-accent2' : 'text-muted-foreground'}`}>
+          {test.answerRevealMode === 'after_each' ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />} {test.answerRevealMode === 'after_each' ? 'Reveal' : 'Hidden'}
+        </span>
       </div>
       {test.expirationDate && <p className="text-xs text-muted-foreground mt-2">Expires {new Date(test.expirationDate).toLocaleString()}</p>}
       <div className="mt-4 flex items-center gap-2 rounded-xl glass p-2 pl-3">
