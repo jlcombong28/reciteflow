@@ -71,7 +71,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="text-sm text-muted-foreground">Test Title</label>
-              <input value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. CHRA Knowledge Check" className="glass-input w-full px-4 py-2.5 mt-1" />
+              <input value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Enter test title" className="glass-input w-full px-4 py-2.5 mt-1" />
             </div>
             <div>
               <label className="text-sm text-muted-foreground">Author (Trainer)</label>
@@ -110,9 +110,11 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
                   <option value="all">All groups</option>
                   {groups.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
+                <button onClick={() => set({ selectedQids: Array.from(new Set([...form.selectedQids, ...filteredQs.map((q) => q.id)])) })} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Select all</button>
+                <button onClick={() => set({ selectedQids: [] })} className="rounded-lg bg-foreground/10 hover:bg-foreground/15 transition px-3 py-2 text-xs font-medium">Clear</button>
                 <span className="text-xs text-muted-foreground ml-auto">{form.selectedQids.length} selected</span>
               </div>
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
                 {filteredQs.map((q) => {
                   const on = form.selectedQids.includes(q.id);
                   return (
@@ -135,11 +137,12 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
             <Field label="Time limit (minutes)"><input type="number" min={1} value={form.timeLimitMinutes} onChange={(e) => set({ timeLimitMinutes: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Pass mark (%)"><input type="number" min={0} max={100} value={form.passMark} onChange={(e) => set({ passMark: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Max attempts / email"><input type="number" min={1} value={form.maxAttemptsPerEmail} onChange={(e) => set({ maxAttemptsPerEmail: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
-            <Field label="Expiration date (optional)"><input type="date" value={form.expirationDate ? form.expirationDate.slice(0, 10) : ''} onChange={(e) => set({ expirationDate: e.target.value ? new Date(e.target.value).toISOString() : '' })} className="glass-input w-full px-4 py-2.5" /></Field>
-            <div className="flex items-center gap-4 pt-6">
-              <Toggle label="Randomize questions" on={form.randomizeQuestionOrder} onToggle={() => set({ randomizeQuestionOrder: !form.randomizeQuestionOrder })} />
-              <Toggle label="Randomize choices" on={form.randomizeChoiceOrder} onToggle={() => set({ randomizeChoiceOrder: !form.randomizeChoiceOrder })} />
-            </div>
+            <Field label="Expiration date & time (optional)"><input type="datetime-local" value={form.expirationDate ? form.expirationDate.slice(0, 16) : ''} onChange={(e) => set({ expirationDate: e.target.value ? new Date(e.target.value).toISOString() : '' })} className="glass-input w-full px-4 py-2.5" /></Field>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 pt-2">
+            <Toggle label="Randomize questions" on={form.randomizeQuestionOrder} onToggle={() => set({ randomizeQuestionOrder: !form.randomizeQuestionOrder })} />
+            <Toggle label="Randomize choices" on={form.randomizeChoiceOrder} onToggle={() => set({ randomizeChoiceOrder: !form.randomizeChoiceOrder })} />
           </div>
         </div>
 

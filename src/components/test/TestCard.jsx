@@ -31,7 +31,7 @@ export default function TestCard({ test, attempts, onEdit, onDelete, onCopy }) {
         <span className="flex items-center gap-1.5"><Target className="h-4 w-4 text-accent2" /> {test.passMark}%</span>
         <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" /> {used} attempts</span>
       </div>
-      {test.expirationDate && <p className="text-xs text-muted-foreground mt-2">Expires {new Date(test.expirationDate).toLocaleDateString()}</p>}
+      {test.expirationDate && <p className="text-xs text-muted-foreground mt-2">Expires {new Date(test.expirationDate).toLocaleString()}</p>}
       <div className="mt-4 flex items-center gap-2 rounded-xl glass p-2 pl-3">
         <Link2 className="h-4 w-4 text-accent2 shrink-0" />
         <input readOnly value={url} className="flex-1 bg-transparent text-xs outline-none truncate" onFocus={(e) => e.target.select()} />
