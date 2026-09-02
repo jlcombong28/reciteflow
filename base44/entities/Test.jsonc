@@ -1,0 +1,68 @@
+{
+  "name": "Test",
+  "type": "object",
+  "properties": {
+    "ref_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "questionIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "choicesPerQuestion": {
+      "type": "number",
+      "default": 4
+    },
+    "expirationDate": {
+      "type": "string",
+      "default": ""
+    },
+    "maxAttemptsPerEmail": {
+      "type": "number",
+      "default": 1
+    },
+    "timeLimitMinutes": {
+      "type": "number",
+      "default": 30
+    },
+    "randomizeQuestionOrder": {
+      "type": "boolean",
+      "default": true
+    },
+    "randomizeChoiceOrder": {
+      "type": "boolean",
+      "default": true
+    },
+    "passMark": {
+      "type": "number",
+      "default": 50
+    },
+    "status": {
+      "type": "string",
+      "default": "active"
+    },
+    "createdByTrainerName": {
+      "type": "string",
+      "default": ""
+    },
+    "createdAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "ref_id",
+    "title"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": true
+  }
+}

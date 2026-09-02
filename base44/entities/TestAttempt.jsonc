@@ -1,0 +1,66 @@
+{
+  "name": "TestAttempt",
+  "type": "object",
+  "properties": {
+    "ref_id": {
+      "type": "string"
+    },
+    "testId": {
+      "type": "string"
+    },
+    "firstName": {
+      "type": "string"
+    },
+    "lastName": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "score": {
+      "type": "number",
+      "default": 0
+    },
+    "total": {
+      "type": "number",
+      "default": 0
+    },
+    "passed": {
+      "type": "boolean",
+      "default": false
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "default": []
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "submittedAt": {
+      "type": "string",
+      "default": ""
+    },
+    "streakBest": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "default": "in-progress"
+    }
+  },
+  "required": [
+    "ref_id",
+    "testId",
+    "email"
+  ],
+  "rls": {
+    "create": true,
+    "read": true,
+    "update": true,
+    "delete": true
+  }
+}

@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Outlet } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider } from '@/lib/AuthContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
@@ -19,6 +19,8 @@ import Trainers from '@/pages/Trainers';
 import Reports from '@/pages/Reports';
 import Settings from '@/pages/Settings';
 import AppGate from '@/components/AppGate';
+import TestSimulator from '@/pages/TestSimulator';
+import PublicTest from '@/pages/test/PublicTest';
 
 function App() {
   const [cloudReady, setCloudReady] = useState(false);
@@ -42,22 +44,23 @@ function App() {
       <ThemeProvider>
         <QueryClientProvider client={queryClientInstance}>
         <Router>
-          <AppGate>
-            <ScrollToTop />
-            <Layout>
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/session-setup" element={<SessionSetup />} />
-                <Route path="/live" element={<LiveStage />} />
-                <Route path="/live/:sessionId" element={<LiveStage />} />
-                <Route path="/question-bank" element={<QuestionBank />} />
-                <Route path="/trainers" element={<Trainers />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="*" element={<PageNotFound />} />
-              </Routes>
-            </Layout>
-          </AppGate>
+          <ScrollToTop />
+          <Routes>
+            {/* Public, no-signup test route — outside the trainer gate & layout */}
+            <Route path="/t/:testId" element={<PublicTest />} />
+            <Route element={<AppGate><Layout><Outlet /></Layout></AppGate>}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/session-setup" element={<SessionSetup />} />
+              <Route path="/live" element={<LiveStage />} />
+              <Route path="/live/:sessionId" element={<LiveStage />} />
+              <Route path="/question-bank" element={<QuestionBank />} />
+              <Route path="/trainers" element={<Trainers />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/test-simulator" element={<TestSimulator />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<PageNotFound />} />
+            </Route>
+          </Routes>
         </Router>
         <Toaster />
         </QueryClientProvider>
