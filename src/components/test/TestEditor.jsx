@@ -17,6 +17,7 @@ const EMPTY = {
   randomizeChoiceOrder: true,
   passMark: 50,
   answerRevealMode: 'never',
+  batchName: '',
 };
 
 export default function TestEditor({ editing, questions, sets, trainers, onSave, onClose }) {
@@ -55,6 +56,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
       randomizeQuestionOrder: !!form.randomizeQuestionOrder,
       randomizeChoiceOrder: !!form.randomizeChoiceOrder,
       answerRevealMode: form.answerRevealMode || 'never',
+      batchName: form.batchName || '',
       passMark: Number(form.passMark) || 0,
       status: form.status || 'active',
       createdByTrainerName: form.createdByTrainerName || '',
@@ -136,6 +138,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
           )}
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Field label="Batch name"><input value={form.batchName || ''} onChange={(e) => set({ batchName: e.target.value })} placeholder="e.g. Batch 240" className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Choices per question"><input type="number" min={2} max={6} value={form.choicesPerQuestion} onChange={(e) => set({ choicesPerQuestion: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Time limit (minutes)"><input type="number" min={1} value={form.timeLimitMinutes} onChange={(e) => set({ timeLimitMinutes: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>
             <Field label="Pass mark (%)"><input type="number" min={0} max={100} value={form.passMark} onChange={(e) => set({ passMark: e.target.value })} className="glass-input w-full px-4 py-2.5" /></Field>

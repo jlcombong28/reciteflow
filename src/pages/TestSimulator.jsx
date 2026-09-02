@@ -70,7 +70,7 @@ export default function TestSimulator() {
       )}
 
       {tab === 'live' && <LiveAttempts tests={tests} attempts={attempts} onDelete={deleteAttempt} />}
-      {tab === 'reports' && <TestReports tests={tests} attempts={attempts} />}
+      {tab === 'reports' && <TestReports tests={tests} attempts={attempts} questions={questions} />}
 
       {editing && (
         <TestEditor editing={editing.id ? editing : null} questions={questions} sets={sets} trainers={trainers} onSave={saveTest} onClose={() => setEditing(null)} />

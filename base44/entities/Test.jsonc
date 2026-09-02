@@ -8,6 +8,10 @@
     "title": {
       "type": "string"
     },
+    "batchName": {
+      "type": "string",
+      "default": ""
+    },
     "questionIds": {
       "type": "array",
       "items": {

@@ -1,27 +1,45 @@
 import { useState, useMemo } from 'react';
-import { FileBarChart, Download, Search } from 'lucide-react';
+import { FileBarChart, Download, Calendar, ListFilter, BarChart3 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import PerformanceSummary from '@/components/test/reports/PerformanceSummary';
+import QuestionAnalytics from '@/components/test/reports/QuestionAnalytics';
+import { computeQuestionStats, computePerformanceSummary } from '@/components/test/reports/analytics';
 
-export default function TestReports({ tests, attempts }) {
-  const [testFilter, setTestFilter] = useState('all');
-  const [emailFilter, setEmailFilter] = useState('');
-  const [dateFilter, setDateFilter] = useState('');
-  const [minScore, setMinScore] = useState('');
+export default function TestReports({ tests, attempts, questions }) {
+  const [batchFilter, setBatchFilter] = useState('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [view, setView] = useState('summary');
 
-  const submitted = useMemo(() => attempts
+  const batches = useMemo(() => Array.from(new Set(tests.map((t) => t.batchName || '').filter(Boolean))).sort(), [tests]);
+  const hasUnassigned = tests.some((t) => !t.batchName);
+
+  const filtered = useMemo(() => attempts
     .filter((a) => a.status === 'submitted')
-    .filter((a) => testFilter === 'all' || a.testId === testFilter)
-    .filter((a) => !emailFilter || (a.email || '').toLowerCase().includes(emailFilter.toLowerCase()))
-    .filter((a) => !dateFilter || (a.submittedAt || '').slice(0, 10) === dateFilter)
-    .filter((a) => { if (!minScore) return true; const pct = a.total ? (a.score / a.total) * 100 : 0; return pct >= Number(minScore); })
+    .filter((a) => {
+      if (batchFilter === 'all') return true;
+      const t = tests.find((x) => x.id === a.testId);
+      const bn = t?.batchName || '';
+      if (batchFilter === '__none__') return !bn;
+      return bn === batchFilter;
+    })
+    .filter((a) => {
+      const d = (a.submittedAt || '').slice(0, 10);
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    })
     .sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''))
-  , [attempts, testFilter, emailFilter, dateFilter, minScore]);
+  , [attempts, tests, batchFilter, from, to]);
+
+  const summary = useMemo(() => computePerformanceSummary(filtered, tests), [filtered, tests]);
+  const questionStats = useMemo(() => computeQuestionStats(filtered, questions || []), [filtered, questions]);
 
   const exportCsv = () => {
-    const rows = [['Name', 'Email', 'Test', 'Score', 'Total', 'Pct', 'Pass', 'Submitted']];
-    submitted.forEach((a) => {
-      const test = tests.find((t) => t.id === a.testId);
-      rows.push([`${a.lastName}, ${a.firstName}`, a.email, test?.title || '', a.score, a.total, a.total ? Math.round((a.score / a.total) * 100) : 0, a.passed ? 'Yes' : 'No', a.submittedAt]);
+    const rows = [['Name', 'Email', 'Test', 'Batch', 'Score', 'Total', 'Pct', 'Pass', 'Submitted']];
+    filtered.forEach((a) => {
+      const t = tests.find((x) => x.id === a.testId);
+      rows.push([`${a.lastName}, ${a.firstName}`, a.email, t?.title || '', t?.batchName || '', a.score, a.total, a.total ? Math.round((a.score / a.total) * 100) : 0, a.passed ? 'Yes' : 'No', a.submittedAt]);
     });
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -34,47 +52,37 @@ export default function TestReports({ tests, attempts }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2"><FileBarChart className="h-5 w-5 text-primary" /><h2 className="font-display font-bold text-lg">Reports</h2><span className="text-sm text-muted-foreground">({submitted.length})</span></div>
+        <div className="flex items-center gap-2"><FileBarChart className="h-5 w-5 text-primary" /><h2 className="font-display font-bold text-lg">Reports</h2><span className="text-sm text-muted-foreground">({filtered.length} attempts)</span></div>
         <button onClick={exportCsv} className="inline-flex items-center gap-2 rounded-xl glass px-4 py-2.5 text-sm font-medium hover:bg-foreground/10 transition"><Download className="h-4 w-4 text-accent2" /> Export CSV</button>
       </div>
 
       <GlassCard className="p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={testFilter} onChange={(e) => setTestFilter(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm">
-            <option value="all">All tests</option>
-            {tests.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-          <div className="flex items-center gap-1.5 flex-1 min-w-[160px]"><Search className="h-4 w-4 text-muted-foreground" /><input value={emailFilter} onChange={(e) => setEmailFilter(e.target.value)} placeholder="Search email…" className="glass-input flex-1 px-3 py-2 text-sm" /></div>
-          <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm" />
-          <input type="number" min={0} max={100} value={minScore} onChange={(e) => setMinScore(e.target.value)} placeholder="Min %" className="glass-input rounded-lg px-3 py-2 text-sm w-24" />
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex items-center gap-2">
+            <ListFilter className="h-4 w-4 text-muted-foreground" />
+            <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm">
+              <option value="all">All batches</option>
+              {batches.map((b) => <option key={b} value={b}>{b}</option>)}
+              {hasUnassigned && <option value="__none__">Unassigned</option>}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm" />
+            <span className="text-muted-foreground text-sm">to</span>
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm" />
+            {(from || to) && <button onClick={() => { setFrom(''); setTo(''); }} className="text-xs text-muted-foreground hover:text-foreground transition">Clear</button>}
+          </div>
         </div>
       </GlassCard>
 
-      <GlassCard className="p-0 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-foreground/5 text-muted-foreground text-xs uppercase tracking-wider">
-              <tr><th className="text-left px-4 py-3">Examinee</th><th className="text-left px-4 py-3">Test</th><th className="text-left px-4 py-3">Score</th><th className="text-left px-4 py-3">Result</th><th className="text-left px-4 py-3">Submitted</th></tr>
-            </thead>
-            <tbody>
-              {submitted.map((a) => {
-                const test = tests.find((t) => t.id === a.testId);
-                const pct = a.total ? Math.round((a.score / a.total) * 100) : 0;
-                return (
-                  <tr key={a.id} className="border-t border-foreground/10">
-                    <td className="px-4 py-3"><p className="font-medium">{a.lastName}, {a.firstName}</p><p className="text-xs text-muted-foreground">{a.email}</p></td>
-                    <td className="px-4 py-3">{test?.title || '—'}</td>
-                    <td className="px-4 py-3 font-semibold">{a.score}/{a.total} <span className="text-muted-foreground font-normal">({pct}%)</span></td>
-                    <td className="px-4 py-3"><span className={`text-xs font-semibold px-2 py-1 rounded-full ${a.passed ? 'bg-accent2/15 text-accent2' : 'bg-destructive/15 text-destructive'}`}>{a.passed ? 'Passed' : 'Failed'}</span></td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{a.submittedAt ? new Date(a.submittedAt).toLocaleString() : '—'}</td>
-                  </tr>
-                );
-              })}
-              {submitted.length === 0 && (<tr><td colSpan={5} className="text-center text-muted-foreground py-10">No results match your filters.</td></tr>)}
-            </tbody>
-          </table>
-        </div>
-      </GlassCard>
+      <div className="flex gap-1 glass rounded-xl p-1 w-fit">
+        <button onClick={() => setView('summary')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${view === 'summary' ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/5'}`}><BarChart3 className="h-4 w-4" /> Performance</button>
+        <button onClick={() => setView('questions')} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${view === 'questions' ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/5'}`}><ListFilter className="h-4 w-4" /> Question Analysis</button>
+      </div>
+
+      {view === 'summary' && <PerformanceSummary summary={summary} />}
+      {view === 'questions' && <QuestionAnalytics stats={questionStats} />}
     </div>
   );
 }
