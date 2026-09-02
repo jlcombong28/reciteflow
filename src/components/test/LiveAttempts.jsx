@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Radio, Clock, Loader2, CheckCircle2 } from 'lucide-react';
+import { Radio, Clock, Loader2, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 
-export default function LiveAttempts({ tests, attempts }) {
+export default function LiveAttempts({ tests, attempts, onDelete }) {
   const [testFilter, setTestFilter] = useState('all');
   const filtered = attempts
     .filter((a) => testFilter === 'all' || a.testId === testFilter)
@@ -23,32 +23,52 @@ export default function LiveAttempts({ tests, attempts }) {
         </select>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filtered.map((a) => {
-          const test = tests.find((t) => t.id === a.testId);
-          const pct = a.total ? Math.round((a.score / a.total) * 100) : 0;
-          const live = a.status === 'in-progress';
-          return (
-            <GlassCard key={a.id} className={`p-4 ${live ? 'glow-primary' : ''}`}>
-              <div className="flex items-center justify-between">
-                <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${live ? 'bg-primary/15 text-primary' : 'bg-accent2/15 text-accent2'}`}>{live ? 'In progress' : 'Submitted'}</span>
-                {live ? <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> : <CheckCircle2 className="h-4 w-4 text-accent2" />}
-              </div>
-              <p className="font-display font-bold mt-2">{a.lastName}, {a.firstName}</p>
-              <p className="text-xs text-muted-foreground truncate">{a.email}</p>
-              <p className="text-xs text-muted-foreground mt-1">{test?.title || '—'}</p>
-              {!live && <p className="text-sm font-semibold mt-2 text-accent2">{pct}% {a.passed ? '· Passed' : '· Failed'}</p>}
-              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1"><Clock className="h-3 w-3" /> {new Date(a.startedAt).toLocaleString()}</p>
-            </GlassCard>
-          );
-        })}
-        {filtered.length === 0 && (
-          <GlassCard className="p-10 text-center text-muted-foreground md:col-span-3">
-            <Radio className="h-8 w-8 mx-auto mb-3 opacity-40" />
-            No attempts yet. Share a test link to get started.
-          </GlassCard>
-        )}
-      </div>
+      <GlassCard className="p-0 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-foreground/5 text-muted-foreground text-xs uppercase tracking-wider">
+              <tr>
+                <th className="text-left px-4 py-3">Status</th>
+                <th className="text-left px-4 py-3">Examinee</th>
+                <th className="text-left px-4 py-3">Test</th>
+                <th className="text-left px-4 py-3">Score</th>
+                <th className="text-left px-4 py-3">Started</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((a) => {
+                const test = tests.find((t) => t.id === a.testId);
+                const pct = a.total ? Math.round((a.score / a.total) * 100) : 0;
+                const live = a.status === 'in-progress';
+                return (
+                  <tr key={a.id} className="border-t border-foreground/10 hover:bg-foreground/5 transition">
+                    <td className="px-4 py-3">
+                      {live ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary"><Loader2 className="h-4 w-4 animate-spin" /> In progress</span>
+                      ) : a.passed ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent2"><CheckCircle2 className="h-4 w-4" /> Passed</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive"><XCircle className="h-4 w-4" /> Failed</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3"><p className="font-medium">{a.lastName}, {a.firstName}</p><p className="text-xs text-muted-foreground">{a.email}</p></td>
+                    <td className="px-4 py-3">{test?.title || '—'}</td>
+                    <td className="px-4 py-3 font-semibold">{live ? '—' : `${a.score}/${a.total} (${pct}%)`}</td>
+                    <td className="px-4 py-3 text-muted-foreground text-xs"><div className="flex items-center gap-1"><Clock className="h-3 w-3" /> {new Date(a.startedAt).toLocaleString()}</div></td>
+                    <td className="px-4 py-3 text-right">
+                      <button onClick={() => onDelete(a)} title="Delete attempt" className="rounded-lg p-1.5 hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition"><Trash2 className="h-4 w-4" /></button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {filtered.length === 0 && (
+                <tr><td colSpan={6} className="text-center text-muted-foreground py-10"><div className="flex flex-col items-center"><Radio className="h-8 w-8 mb-3 opacity-40" />No attempts yet. Share a test link to get started.</div></td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </GlassCard>
     </div>
   );
 }

@@ -11,7 +11,7 @@ import TestReports from '@/components/test/TestReports';
 
 export default function TestSimulator() {
   const [tests, setTests] = useSyncedCollection('Test', []);
-  const [attempts] = useSyncedCollection('TestAttempt', []);
+  const [attempts, setAttempts] = useSyncedCollection('TestAttempt', []);
   const [questions] = useSyncedCollection('Question', []);
   const [sets] = useSyncedCollection('QuestionSet', []);
   const [trainers] = useSyncedCollection('Trainer', []);
@@ -33,6 +33,7 @@ export default function TestSimulator() {
   };
 
   const deleteTest = (t) => setTests(tests.filter((x) => x.id !== t.id));
+  const deleteAttempt = (a) => setAttempts(attempts.filter((x) => x.id !== a.id));
 
   return (
     <div className="space-y-6">
@@ -68,7 +69,7 @@ export default function TestSimulator() {
         )
       )}
 
-      {tab === 'live' && <LiveAttempts tests={tests} attempts={attempts} />}
+      {tab === 'live' && <LiveAttempts tests={tests} attempts={attempts} onDelete={deleteAttempt} />}
       {tab === 'reports' && <TestReports tests={tests} attempts={attempts} />}
 
       {editing && (
