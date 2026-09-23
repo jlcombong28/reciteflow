@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Settings2, Users, ClipboardPaste, Library, Clock, Layers, Check, X, Play, User, Calendar } from 'lucide-react';
+import { Settings2, Users, ClipboardPaste, Library, Clock, Layers, Check, X, Play, User, Calendar, Palette } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import SessionColorPicker from '@/components/SessionColorPicker';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
 import { parseRoster } from '@/lib/export';
@@ -23,6 +24,7 @@ export default function SessionSetup() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [timerEnabled, setTimerEnabled] = useState(true);
   const [timerDuration, setTimerDuration] = useState(30);
+  const [color, setColor] = useState('');
   const [error, setError] = useState('');
 
   const parseBulk = () => {
@@ -79,6 +81,7 @@ export default function SessionSetup() {
       batchName: batchName.trim(),
       batchCode: batchCode.trim(),
       datetime,
+      color,
       participantNames: participants,
       questionIds: selectedIds,
       timerEnabled,
@@ -121,6 +124,10 @@ export default function SessionSetup() {
           <Field label="Date & Time" icon={Calendar}>
             <input type="datetime-local" value={datetime} onChange={(e) => setDatetime(e.target.value)} className="glass-input w-full px-4 py-2.5" />
           </Field>
+        </div>
+        <div className="mt-4">
+          <label className="text-sm text-muted-foreground flex items-center gap-1.5 mb-2"><Palette className="h-3.5 w-3.5" /> Card Color</label>
+          <SessionColorPicker value={color} onChange={setColor} />
         </div>
       </GlassCard>
 

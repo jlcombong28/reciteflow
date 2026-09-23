@@ -334,6 +334,43 @@ function TabBtn({ active, onClick, icon: Icon, label }) {
   );
 }
 
+const SET_STEPS = [
+  { n: 1, label: 'Name' },
+  { n: 2, label: 'Pick Questions' },
+  { n: 3, label: 'Save' },
+];
+
+function SetStepIndicator({ activeStep, nameFilled, hasSelection }) {
+  const state = (n) => {
+    if (n < activeStep) return 'done';
+    if (n === activeStep) return 'active';
+    return 'todo';
+  };
+  return (
+    <div className="flex items-center gap-1.5">
+      {SET_STEPS.map((s, i) => {
+        const st = state(s.n);
+        const done = s.n === 1 ? nameFilled : s.n === 2 ? hasSelection : st === 'done';
+        return (
+          <div key={s.n} className="flex items-center gap-1.5 flex-1">
+            <div className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition flex-1 ${
+              st === 'active' ? 'bg-primary/15 text-primary border border-primary/30' : st === 'done' ? 'bg-accent2/10 text-accent2' : 'bg-foreground/5 text-muted-foreground border border-transparent'
+            }`}>
+              <span className={`h-5 w-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                st === 'active' ? 'bg-primary text-primary-foreground' : done ? 'bg-accent2 text-primary-foreground' : 'bg-foreground/15 text-muted-foreground'
+              }`}>
+                {done ? <Check className="h-3 w-3" /> : s.n}
+              </span>
+              <span className="truncate">{s.label}</span>
+            </div>
+            {i < SET_STEPS.length - 1 && <div className={`h-px w-4 shrink-0 ${st === 'done' ? 'bg-accent2/40' : 'bg-foreground/15'}`} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   const [name, setName] = useState('');
   const [selected, setSelected] = useState([]);
@@ -355,16 +392,24 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   const selectAllFiltered = () => setSelected(Array.from(new Set([...selected, ...filtered.map((q) => q.id)])));
   const clearAll = () => setSelected([]);
 
-  const openNew = () => { setName(''); setSelected([]); setEditor({ id: null }); };
-  const openEdit = (s) => { setName(s.name); setSelected([...s.questionIds]); setEditor({ id: s.id }); };
+  const [saving, setSaving] = useState(false);
+  const openNew = () => { setName(''); setSelected([]); setSaving(false); setEditor({ id: null }); };
+  const openEdit = (s) => { setName(s.name); setSelected([...s.questionIds]); setSaving(false); setEditor({ id: s.id }); };
+
+  const nameFilled = name.trim().length > 0;
+  const hasSelection = selected.length > 0;
+  const activeStep = !nameFilled ? 1 : !hasSelection ? 2 : 3;
+  const canSave = nameFilled && hasSelection && !saving;
 
   const save = () => {
+    if (saving) return;
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed || selected.length === 0) return;
+    setSaving(true);
     if (editor.id) {
-      setSets(sets.map((s) => (s.id === editor.id ? { ...s, name: trimmed, questionIds: selected } : s)));
+      setSets((prev) => prev.map((s) => (s.id === editor.id ? { ...s, name: trimmed, questionIds: selected } : s)));
     } else {
-      setSets([...sets, { id: uid(), name: trimmed, questionIds: selected, createdAt: new Date().toISOString() }]);
+      setSets((prev) => [...prev, { id: uid(), name: trimmed, questionIds: selected, createdAt: new Date().toISOString() }]);
     }
     setEditor(null);
   };
@@ -406,7 +451,8 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
         <h2 className="font-display font-bold text-lg">{editor.id ? 'Edit Set' : 'New Question Set'}</h2>
         <button onClick={() => setEditor(null)} className="rounded-lg p-2 hover:bg-foreground/10 transition"><X className="h-4 w-4" /></button>
       </div>
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Set name (e.g. Module 1 Review)" className="glass-input w-full px-4 py-2.5 mb-4" />
+      <SetStepIndicator activeStep={activeStep} nameFilled={nameFilled} hasSelection={hasSelection} />
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Set name (e.g. Module 1 Review)" className="glass-input w-full px-4 py-2.5 mb-4 mt-4" />
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter questions…" className="glass-input flex-1 min-w-[160px] px-3 py-2 text-sm" />
         <select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)} className="glass-input rounded-lg px-3 py-2 text-sm">
@@ -435,7 +481,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
       </div>
       <div className="flex justify-end gap-2 mt-5">
         <button onClick={() => setEditor(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-foreground/10 transition">Cancel</button>
-        <button onClick={save} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-2.5 hover:opacity-90 transition">Save Set</button>
+        <button onClick={save} disabled={!canSave} className="rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-2.5 hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition">{saving ? 'Saving…' : 'Save Set'}</button>
       </div>
     </GlassCard>
   );

@@ -4,6 +4,7 @@ import { FileBarChart, Download, ChevronRight, CheckCircle2, XCircle, RotateCw, 
 import GlassCard from '@/components/GlassCard';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { exportSessionReportExcel, exportJSONBackup } from '@/lib/export';
+import { sessionCardStyle, sessionAccent } from '@/lib/sessionColor';
 
 export default function Reports() {
   const [sessions, setSessions] = useSyncedCollection('Session', []);
@@ -51,18 +52,32 @@ export default function Reports() {
                 <Link to="/session-setup" className="text-primary hover:underline text-sm">Start one</Link>
               </div>
             ) : (
-              list.map((s) => (
-                <div key={s.id} className={`rounded-xl border px-3 py-3 cursor-pointer transition ${session?.id === s.id ? 'border-primary bg-primary/10' : 'border-foreground/10 bg-foreground/5 hover:bg-foreground/10'}`} onClick={() => setSelectedId(s.id)}>
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium text-sm truncate">{s.batchName}</p>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
-                      {s.status === 'completed' ? 'Done' : 'Active'}
-                    </span>
+              list.map((s) => {
+                const accent = sessionAccent(s.color);
+                const baseStyle = sessionCardStyle(s.color);
+                const selected = session?.id === s.id;
+                return (
+                  <div
+                    key={s.id}
+                    className="rounded-xl border px-3 py-3 cursor-pointer transition"
+                    style={
+                      selected
+                        ? { borderColor: accent || 'hsl(var(--primary))', backgroundColor: accent ? sessionCardStyle(s.color).backgroundColor : 'hsl(var(--primary) / 0.1)' }
+                        : baseStyle || { borderColor: 'hsl(var(--border))', backgroundColor: 'hsl(var(--muted))' }
+                    }
+                    onClick={() => setSelectedId(s.id)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium text-sm truncate" style={accent ? { color: accent } : undefined}>{s.batchName}</p>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
+                        {s.status === 'completed' ? 'Done' : 'Active'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">{s.trainerName} {s.batchCode && `\u00b7 ${s.batchCode}`}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{s.records?.length || 0} records</p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">{s.trainerName} {s.batchCode && `\u00b7 ${s.batchCode}`}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{s.records?.length || 0} records</p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </GlassCard>

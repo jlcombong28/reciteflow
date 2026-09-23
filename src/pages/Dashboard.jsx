@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Users, Library, Radio, FileBarChart, Settings2, Plus, ArrowRight, Clock, Layers } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import { useSyncedCollection } from '@/lib/cloudData';
+import { sessionCardStyle, sessionAccent } from '@/lib/sessionColor';
 
 export default function Dashboard() {
   const [trainers] = useSyncedCollection('Trainer', []);
@@ -78,21 +79,25 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="space-y-2">
-              {recent.map((s) => (
-                <Link
-                  key={s.id}
-                  to={`/live/${s.id}`}
-                  className="flex items-center justify-between rounded-xl bg-foreground/5 hover:bg-foreground/10 transition px-4 py-3"
-                >
-                  <div>
-                    <p className="font-medium">{s.batchName || 'Untitled Batch'} {s.batchCode && <span className="text-muted-foreground text-sm">({s.batchCode})</span>}</p>
-                    <p className="text-xs text-muted-foreground">{s.trainerName} \u00b7 {s.participantNames?.length || 0} trainees \u00b7 {s.questionIds?.length || 0} questions</p>
-                  </div>
-                  <span className={`text-xs px-2.5 py-1 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
-                    {s.status === 'completed' ? 'Completed' : 'Ready'}
-                  </span>
-                </Link>
-              ))}
+              {recent.map((s) => {
+                const accent = sessionAccent(s.color);
+                return (
+                  <Link
+                    key={s.id}
+                    to={`/live/${s.id}`}
+                    className="flex items-center justify-between rounded-xl border hover:bg-foreground/10 transition px-4 py-3"
+                    style={sessionCardStyle(s.color) || { backgroundColor: 'rgba(0,0,0,0.03)', borderColor: 'rgba(0,0,0,0.08)' }}
+                  >
+                    <div>
+                      <p className="font-medium" style={accent ? { color: accent } : undefined}>{s.batchName || 'Untitled Batch'} {s.batchCode && <span className="text-muted-foreground text-sm">({s.batchCode})</span>}</p>
+                      <p className="text-xs text-muted-foreground">{s.trainerName} \u00b7 {s.participantNames?.length || 0} trainees \u00b7 {s.questionIds?.length || 0} questions</p>
+                    </div>
+                    <span className={`text-xs px-2.5 py-1 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
+                      {s.status === 'completed' ? 'Completed' : 'Ready'}
+                    </span>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </GlassCard>

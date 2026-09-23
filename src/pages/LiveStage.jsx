@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X, Pencil, Copy, Palette,
 } from 'lucide-react';
 import QuestionFullscreen from '@/components/live/QuestionFullscreen';
 import NameReveal from '@/components/live/NameReveal';
@@ -13,18 +13,24 @@ import TimerBar from '@/components/live/TimerBar';
 import FooterName from '@/components/live/FooterName';
 import OnDeckMachine from '@/components/live/OnDeckMachine';
 import HotkeyBar from '@/components/live/HotkeyBar';
+import SessionEditModal from '@/components/SessionEditModal';
+import SessionColorPicker from '@/components/SessionColorPicker';
+import { sessionCardStyle, sessionAccent, SESSION_COLORS } from '@/lib/sessionColor';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useTimer } from '@/hooks/useTimer';
 import { normalizeQuestion } from '@/lib/questionMeta';
+import { uid } from '@/lib/seed';
 
 export default function LiveStage() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
   const [sessions, setSessions] = useSyncedCollection('Session', []);
   const [questions] = useSyncedCollection('Question', []);
+  const [trainers] = useSyncedCollection('Trainer', []);
+  const [sets] = useSyncedCollection('QuestionSet', []);
 
-  if (!sessionId) return <SessionPicker sessions={sessions} />;
+  if (!sessionId) return <SessionPicker sessions={sessions} setSessions={setSessions} trainers={trainers} questions={questions} sets={sets} navigate={navigate} />;
 
   const session = sessions.find((s) => s.id === sessionId);
 
@@ -41,13 +47,45 @@ export default function LiveStage() {
   return <Stage session={session} sessions={sessions} setSessions={setSessions} questions={questions} navigate={navigate} />;
 }
 
-function SessionPicker({ sessions }) {
+function SessionPicker({ sessions, setSessions, trainers, questions, sets, navigate }) {
   const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const [editingId, setEditingId] = useState(null);
+  const [colorPickerId, setColorPickerId] = useState(null);
+  const editing = list.find((s) => s.id === editingId);
+
+  const updateSession = (id, patch) => setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+
+  const duplicate = (s) => {
+    const copy = {
+      ...s,
+      id: uid(),
+      ref_id: undefined,
+      batchName: `${s.batchName} (Copy)`,
+      status: 'active',
+      records: [],
+      liveState: {},
+      endedAt: '',
+      createdAt: new Date().toISOString(),
+    };
+    delete copy.ref_id;
+    setSessions((prev) => [...prev, copy]);
+  };
+
+  const setColor = (s, key) => {
+    updateSession(s.id, { color: key });
+    setColorPickerId(null);
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display font-extrabold text-2xl md:text-3xl tracking-tight">Live Stage</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Pick a session to enter the stage.</p>
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="font-display font-extrabold text-2xl md:text-3xl tracking-tight">Live Stage</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Pick a session to enter the stage.</p>
+        </div>
+        <Link to="/session-setup" className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-4 py-2.5 hover:opacity-90 transition">
+          <Play className="h-4 w-4" /> New Session
+        </Link>
       </div>
       {list.length === 0 ? (
         <GlassCard className="p-12 text-center">
@@ -59,27 +97,85 @@ function SessionPicker({ sessions }) {
         </GlassCard>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
-          {list.map((s) => (
-            <Link key={s.id} to={`/live/${s.id}`}>
-              <GlassCard className="p-5 hover:bg-foreground/10 transition group h-full">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-display font-bold text-lg">{s.batchName}</p>
+          {list.map((s) => {
+            const cardStyle = sessionCardStyle(s.color);
+            const accent = sessionAccent(s.color);
+            const cardClass = cardStyle ? 'glass' : 'glass';
+            return (
+              <GlassCard
+                key={s.id}
+                className={`p-5 hover:bg-foreground/10 transition group h-full relative cursor-pointer ${cardClass}`}
+                style={cardStyle || undefined}
+                onClick={() => navigate(`/live/${s.id}`)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-display font-bold text-lg truncate" style={accent ? { color: accent } : undefined}>{s.batchName}</p>
                     <p className="text-xs text-muted-foreground mt-1">{s.trainerName} {s.batchCode && `\u00b7 ${s.batchCode}`}</p>
                   </div>
-                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition" />
-                </div>
-                <div className="flex gap-4 mt-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {s.participantNames?.length || 0}</span>
-                  <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {s.questionIds?.length || 0}</span>
-                  <span className={`px-2 py-0.5 rounded-full ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
+                  <span className={`px-2 py-0.5 rounded-full text-xs shrink-0 ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
                     {s.status === 'completed' ? 'Completed' : 'Active'}
                   </span>
                 </div>
+
+                <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1"><Users className="h-3 w-3" /> {s.participantNames?.length || 0}</span>
+                  <span className="flex items-center gap-1"><Hash className="h-3 w-3" /> {s.questionIds?.length || 0}</span>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-1 mt-4 pt-3 border-t border-foreground/10">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setColorPickerId(colorPickerId === s.id ? null : s.id); setEditingId(null); }}
+                    title="Card color"
+                    className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-foreground/10 transition"
+                  >
+                    <Palette className="h-4 w-4 text-muted-foreground" style={accent ? { color: accent } : undefined} />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setEditingId(s.id); setColorPickerId(null); }}
+                    title="Edit session"
+                    className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-foreground/10 text-muted-foreground hover:text-primary transition"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); duplicate(s); }}
+                    title="Duplicate session"
+                    className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-foreground/10 text-muted-foreground hover:text-primary transition"
+                  >
+                    <Copy className="h-4 w-4" />
+                  </button>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition ml-auto" />
+                </div>
+
+                {colorPickerId === s.id && (
+                  <div
+                    className="absolute right-4 top-20 z-20 glass-strong rounded-2xl p-3 shadow-2xl animate-pop"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <p className="text-xs text-muted-foreground mb-2 font-medium">Card color</p>
+                    <SessionColorPicker value={s.color || ''} onChange={(k) => setColor(s, k)} size="sm" />
+                  </div>
+                )}
               </GlassCard>
-            </Link>
-          ))}
+            );
+          })}
         </div>
+      )}
+
+      {editing && (
+        <SessionEditModal
+          session={editing}
+          trainers={trainers}
+          questions={questions}
+          sets={sets}
+          onClose={() => setEditingId(null)}
+          onSave={(patch) => {
+            updateSession(editing.id, patch);
+            setEditingId(null);
+          }}
+        />
       )}
     </div>
   );
