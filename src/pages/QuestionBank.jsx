@@ -26,6 +26,7 @@ export default function QuestionBank() {
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
   const [groupFilter, setGroupFilter] = useState('all');
+  const [selected, setSelected] = useState([]);
   const groups = Array.from(new Set(questions.map((q) => q.group).filter(Boolean))).sort();
 
   const onImportClick = () => fileRef.current?.click();
@@ -84,6 +85,17 @@ export default function QuestionBank() {
   };
 
   const filtered = questions.filter((q) => (filter === 'all' || q.type === filter) && (groupFilter === 'all' || (q.group || '') === groupFilter));
+
+  const toggleSelect = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const deleteSelected = () => {
+    if (!selected.length) return;
+    if (!window.confirm(`Delete ${selected.length} question${selected.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    const toRemove = new Set(selected);
+    setQuestions(questions.filter((q) => !toRemove.has(q.id)));
+    setSets(sets.map((s) => ({ ...s, questionIds: s.questionIds.filter((qid) => !toRemove.has(qid)) })));
+    setSelected([]);
+  };
+  const selectAllFiltered = () => setSelected(filtered.map((q) => q.id));
 
   return (
     <div className="space-y-6">
@@ -147,11 +159,31 @@ export default function QuestionBank() {
             )}
           </div>
 
+          {selected.length > 0 && (
+            <GlassCard className="p-3 flex items-center justify-between gap-3 border-accent2/30">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-sm font-medium">{selected.length} selected</span>
+                <button onClick={() => setSelected([])} className="text-xs text-muted-foreground hover:text-foreground transition">Clear</button>
+                <button onClick={selectAllFiltered} className="text-xs text-muted-foreground hover:text-foreground transition">Select all ({filtered.length})</button>
+              </div>
+              <button onClick={deleteSelected} className="inline-flex items-center gap-2 rounded-xl bg-destructive/15 border border-destructive/30 text-destructive px-4 py-2 text-sm font-medium hover:bg-destructive/25 transition">
+                <Trash2 className="h-4 w-4" /> Delete ({selected.length})
+              </button>
+            </GlassCard>
+          )}
+
           <div className="grid md:grid-cols-2 gap-4">
             {filtered.map((q) => (
               <GlassCard key={q.id} className="p-5 flex flex-col">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      onClick={() => toggleSelect(q.id)}
+                      className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 transition ${selected.includes(q.id) ? 'border-accent2 bg-accent2 text-primary-foreground' : 'border-foreground/20 hover:border-accent2/60'}`}
+                      title="Select"
+                    >
+                      {selected.includes(q.id) && <Check className="h-3.5 w-3.5" />}
+                    </button>
                     <span
                       className={`text-[10px] font-semibold px-2 py-1 rounded-full ${
                         q.type === 'essay' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'
