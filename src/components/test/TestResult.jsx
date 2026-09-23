@@ -1,10 +1,13 @@
-import { Trophy, XCircle, CheckCircle2 } from 'lucide-react';
+import { Trophy, XCircle, CheckCircle2, Lightbulb, RotateCcw } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import RichText from '@/components/RichText';
+import { SCORING_STRATEGIES } from '@/lib/scoring';
 
-export default function TestResult({ test, questions, answers, score, total, passed, streakBest }) {
+export default function TestResult({ test, questions, histories, score, total, passed, streakBest }) {
   const pct = total ? Math.round((score / total) * 100) : 0;
-  const revealAnswers = (test.answerRevealMode || 'never') === 'after_each';
+  const allowReview = !!(test.behavior_settings || {}).allow_review_answers;
+  const strategyLabel = SCORING_STRATEGIES.find((s) => s.value === (test.behavior_settings?.scoring_strategy))?.label;
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 max-w-2xl mx-auto w-full">
       <GlassCard strong className="w-full p-7 md:p-9 animate-rise">
@@ -15,35 +18,49 @@ export default function TestResult({ test, questions, answers, score, total, pas
           <h1 className="font-display font-extrabold text-3xl">{passed ? 'Passed!' : 'Keep practicing'}</h1>
           <p className="text-muted-foreground mt-2 text-sm">{test.title}</p>
           <p className="font-display font-bold text-5xl mt-5 text-gradient">{pct}%</p>
-          <p className="text-sm text-muted-foreground mt-1">{score} / {total} correct · Best streak {streakBest}</p>
+          <p className="text-sm text-muted-foreground mt-1">{score} / {total} points · Best streak {streakBest}{strategyLabel ? ` · ${strategyLabel}` : ''}</p>
         </div>
 
-        {revealAnswers && (
+        {allowReview ? (
           <div className="mt-8 space-y-3">
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">Review</p>
             {questions.map((q, i) => {
-              const chosen = answers[i]?.chosen;
-              const correct = chosen === q.correctAnswer;
+              const hist = histories[i] || [];
+              const lastCorrect = hist.length ? hist[hist.length - 1].is_correct : false;
+              const anyCorrect = hist.some((h) => h.is_correct);
+              const correct = lastCorrect || anyCorrect;
               return (
                 <div key={q.id} className={`rounded-xl border p-4 ${correct ? 'border-accent2/40 bg-accent2/5' : 'border-destructive/40 bg-destructive/5'}`}>
                   <div className="flex items-start gap-2">
                     {correct ? <CheckCircle2 className="h-5 w-5 text-accent2 shrink-0 mt-0.5" /> : <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />}
-                    <div>
+                    <div className="flex-1">
                       {q.textHtml ? (
                         <div className="font-medium"><RichText html={q.textHtml} variant="review" /></div>
                       ) : (
                         <p className="font-medium">{q.text}</p>
                       )}
-                      <p className="text-sm text-muted-foreground mt-1">Your answer: <span className={correct ? 'text-accent2 font-medium' : 'text-destructive font-medium'}>{chosen || '—'}</span></p>
-                      {!correct && <p className="text-sm text-accent2 mt-0.5">Correct: {q.correctAnswer}</p>}
+                      {hist.length > 1 && (
+                        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><RotateCcw className="h-3 w-3" /> {hist.length} attempts · {hist.filter((h) => h.is_correct).length} correct</p>
+                      )}
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Your answer: <span className={correct ? 'text-accent2 font-medium' : 'text-destructive font-medium'}>
+                          {hist.length ? hist[hist.length - 1].selected_option_text || '—' : '—'}
+                        </span>
+                      </p>
+                      {!correct && q.correctAnswer && <p className="text-sm text-accent2 mt-0.5">Correct: {q.correctAnswer}</p>}
+                      {q.general_rationale && (
+                        <div className="mt-2 rounded-lg border border-accent2/20 bg-accent2/5 p-2.5">
+                          <p className="text-xs text-accent2 flex items-center gap-1 mb-0.5"><Lightbulb className="h-3 w-3" /> Rationale</p>
+                          <div className="text-sm text-muted-foreground"><RichText html={q.general_rationale} variant="review" /></div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               );
             })}
           </div>
-        )}
-        {!revealAnswers && (
+        ) : (
           <p className="mt-8 text-center text-sm text-muted-foreground">Answer review is disabled for this test.</p>
         )}
       </GlassCard>

@@ -15,7 +15,7 @@ export default function TestReports({ tests, attempts, questions }) {
   const hasUnassigned = tests.some((t) => !t.batchName);
 
   const filtered = useMemo(() => attempts
-    .filter((a) => a.status === 'submitted')
+    .filter((a) => a.status === 'submitted' || a.status === 'completed')
     .filter((a) => {
       if (batchFilter === 'all') return true;
       const t = tests.find((x) => x.id === a.testId);

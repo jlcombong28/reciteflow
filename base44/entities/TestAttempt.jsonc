@@ -49,7 +49,12 @@
     },
     "status": {
       "type": "string",
-      "default": "in-progress"
+      "enum": [
+        "in_progress",
+        "completed",
+        "expired"
+      ],
+      "default": "in_progress"
     }
   },
   "required": [

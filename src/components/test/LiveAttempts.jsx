@@ -7,7 +7,7 @@ export default function LiveAttempts({ tests, attempts, onDelete }) {
   const filtered = attempts
     .filter((a) => testFilter === 'all' || a.testId === testFilter)
     .sort((a, b) => (b.startedAt || '').localeCompare(a.startedAt || ''));
-  const inProgress = filtered.filter((a) => a.status === 'in-progress');
+  const inProgress = filtered.filter((a) => a.status === 'in-progress' || a.status === 'in_progress');
 
   return (
     <div className="space-y-4">

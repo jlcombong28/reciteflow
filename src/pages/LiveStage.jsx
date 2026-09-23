@@ -16,6 +16,7 @@ import HotkeyBar from '@/components/live/HotkeyBar';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { useHotkeys } from '@/hooks/useHotkeys';
 import { useTimer } from '@/hooks/useTimer';
+import { normalizeQuestion } from '@/lib/questionMeta';
 
 export default function LiveStage() {
   const { sessionId } = useParams();
@@ -104,7 +105,7 @@ function shuffleSlots(slots) {
 
 function Stage({ session, sessions, setSessions, questions, navigate }) {
   const sessionQuestions = useMemo(
-    () => (session.questionIds || []).map((id) => questions.find((q) => q.id === id)).filter(Boolean),
+    () => (session.questionIds || []).map((id) => normalizeQuestion(questions.find((q) => q.id === id))).filter(Boolean),
     [session.questionIds, questions]
   );
 
@@ -245,7 +246,7 @@ function Stage({ session, sessions, setSessions, questions, navigate }) {
     timer.stop();
     persistAll({ records: newRecords });
 
-    const remaining = (activeQuestion.options || []).filter((o) => !eliminatedOptions.includes(o)).length;
+    const remaining = (activeQuestion.options || []).filter((o) => !eliminatedOptions.includes(typeof o === 'object' ? o.text : o)).length;
     // only 2 choices left and still wrong → reveal answer, don't pick another name
     if (remaining <= 2) {
       setTimeout(() => {

@@ -20,16 +20,45 @@
       ],
       "default": "mc"
     },
+    "question_type": {
+      "type": "string",
+      "enum": [
+        "single_choice",
+        "multiple_choice",
+        "true_false",
+        "identification"
+      ],
+      "default": "single_choice"
+    },
     "options": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "object"
       },
       "default": []
     },
     "correctAnswer": {
       "type": "string",
       "default": ""
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "general_rationale": {
+      "type": "string",
+      "default": ""
+    },
+    "default_points": {
+      "type": "number",
+      "default": 1
+    },
+    "default_time_limit_sec": {
+      "type": "number",
+      "default": 0
     },
     "group": {
       "type": "string",

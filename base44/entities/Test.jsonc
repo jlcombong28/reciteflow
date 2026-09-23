@@ -35,6 +35,15 @@
       "type": "number",
       "default": 30
     },
+    "time_limit_mode": {
+      "type": "string",
+      "enum": [
+        "none",
+        "per_quiz",
+        "per_question"
+      ],
+      "default": "per_quiz"
+    },
     "randomizeQuestionOrder": {
       "type": "boolean",
       "default": true
@@ -54,6 +63,17 @@
         "never"
       ],
       "default": "never"
+    },
+    "behavior_settings": {
+      "type": "object",
+      "default": {}
+    },
+    "questions_override": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      },
+      "default": []
     },
     "status": {
       "type": "string",

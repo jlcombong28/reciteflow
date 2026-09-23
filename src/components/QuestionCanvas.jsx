@@ -30,7 +30,8 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
   if (!question) return null;
 
   const fontPx = Math.round(baseFont * (zoomPct / 100));
-  const options = question.options || [];
+  const rawOptions = question.options || [];
+  const options = rawOptions.map((o, i) => (typeof o === 'object' ? o : { id: `opt-${i}`, text: o }));
   const isTrueFalse = options.length === 2;
   const gridCols =
     options.length === 2
@@ -83,16 +84,17 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
       {isEssay ? null : (
         <div className={`mt-6 grid ${gridCols} gap-3`}>
           {options.map((opt, i) => {
-            if (eliminated.includes(opt)) return null;
-            const isCorrect = revealed && opt === question.correctAnswer;
-            const isPickedWrong = pickedWrong === opt;
+            const optText = opt.text;
+            if (eliminated.includes(optText)) return null;
+            const isCorrect = revealed && (opt.is_correct || optText === question.correctAnswer);
+            const isPickedWrong = pickedWrong === optText;
             const clickable = interactive && !isPickedWrong && !revealed;
             return (
               <button
-                key={i}
+                key={opt.id || i}
                 type="button"
                 disabled={!clickable}
-                onClick={() => onPickOption?.(opt)}
+                onClick={() => onPickOption?.(optText)}
                 className={`rounded-xl border px-4 py-3.5 flex items-center gap-3 transition-all w-full text-left ${
                   isPickedWrong
                     ? 'border-destructive bg-destructive/15 glow-danger animate-shake'
@@ -106,7 +108,7 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
                 <span className="h-7 w-7 shrink-0 rounded-lg bg-foreground/10 flex items-center justify-center text-sm font-bold font-display">
                   {String.fromCharCode(65 + i)}
                 </span>
-                <span className="font-medium">{opt}</span>
+                <span className="font-medium">{optText}</span>
               </button>
             );
           })}

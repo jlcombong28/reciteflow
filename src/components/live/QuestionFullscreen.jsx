@@ -23,7 +23,8 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
 
   if (!question) return null;
   const isEssay = question.type === 'essay';
-  const options = question.options || [];
+  const rawOptions = question.options || [];
+  const options = rawOptions.map((o, i) => (typeof o === 'object' ? o : { id: `opt-${i}`, text: o }));
   const isTrueFalse = !isEssay && options.length === 2;
   const gridCols = isTrueFalse ? 'grid-cols-1 sm:grid-cols-2' : options.length === 4 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2';
 
@@ -57,16 +58,17 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
         {!isEssay && options.length > 0 && (
           <div className={`mt-6 w-full max-w-5xl shrink-0 grid ${gridCols} gap-3 md:gap-4`}>
             {options.map((opt, i) => {
-              if (eliminated.includes(opt)) return null;
-              const isCorrect = revealed && opt === question.correctAnswer;
-              const isPickedWrong = pickedWrong === opt;
+              const optText = opt.text;
+              if (eliminated.includes(optText)) return null;
+              const isCorrect = revealed && (opt.is_correct || optText === question.correctAnswer);
+              const isPickedWrong = pickedWrong === optText;
               const clickable = interactive && !isPickedWrong && !revealed;
               return (
                 <button
-                  key={i}
+                  key={opt.id || i}
                   type="button"
                   disabled={!clickable}
-                  onClick={() => onSelectOption?.(opt)}
+                  onClick={() => onSelectOption?.(optText)}
                   className={`rounded-2xl border px-6 py-5 flex items-center gap-4 transition-all w-full text-left text-2xl md:text-3xl font-medium ${
                     isPickedWrong
                       ? 'border-destructive bg-destructive/15 glow-danger animate-shake'
@@ -80,7 +82,7 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
                   <span className="h-10 w-10 shrink-0 rounded-xl bg-foreground/10 flex items-center justify-center text-base font-bold font-display">
                     {String.fromCharCode(65 + i)}
                   </span>
-                  <span>{opt}</span>
+                  <span>{optText}</span>
                 </button>
               );
             })}

@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { buildAttemptQuestions } from '@/lib/testUtils';
+import { scoreTest } from '@/lib/scoring';
 import { uid } from '@/lib/seed';
 import { Loader2, AlertCircle } from 'lucide-react';
 import TestLanding from '@/components/test/TestLanding';
@@ -71,7 +72,7 @@ export default function PublicTest() {
         startedAt: new Date().toISOString(),
         submittedAt: '',
         streakBest: 0,
-        status: 'in-progress',
+        status: 'in_progress',
       });
       setAttemptServerId(rec.id);
       setPhase('running');
@@ -80,15 +81,29 @@ export default function PublicTest() {
     }
   };
 
-  const submit = async (finalAnswers, streakBest) => {
-    const score = attemptQuestions.reduce((acc, q, i) => acc + (finalAnswers[i]?.chosen === q.correctAnswer ? 1 : 0), 0);
-    const total = attemptQuestions.length;
-    const passed = total ? (score / total) * 100 >= (test.passMark || 0) : false;
-    const answersPayload = attemptQuestions.map((q, i) => ({ questionId: q.id, chosen: finalAnswers[i]?.chosen || '', correct: q.correctAnswer }));
-    setAnswers(finalAnswers);
+  const submit = async (finalHistories, streakBest) => {
+    const histories = finalHistories || [];
+    const items = attemptQuestions.map((q, i) => ({ default_points: q.points || 1, history: histories[i] || [] }));
+    const { score, max, pct } = scoreTest(items, (test.behavior_settings || {}).scoring_strategy);
+    const total = max;
+    const passed = total ? pct >= (test.passMark || 0) : false;
+    const answersPayload = attemptQuestions.map((q, i) => {
+      const hist = histories[i] || [];
+      const isCorrect = hist.some((h) => h.is_correct);
+      const chosen = hist.map((h) => h.selected_option_text).filter(Boolean).join(', ');
+      return {
+        questionId: q.id,
+        history: hist,
+        is_correct: isCorrect,
+        selected_option_text: chosen,
+        chosen, // legacy field for reports
+        correct: q.correctAnswer, // legacy field for reports
+      };
+    });
+    setAnswers(histories);
     setResult({ score, total, passed, streakBest });
     try {
-      await base44.entities.TestAttempt.update(attemptServerId, { score, total, passed, answers: answersPayload, submittedAt: new Date().toISOString(), streakBest, status: 'submitted' });
+      await base44.entities.TestAttempt.update(attemptServerId, { score, total, passed, answers: answersPayload, submittedAt: new Date().toISOString(), streakBest, status: 'completed' });
     } catch { /* result still shown */ }
     setPhase('result');
   };
@@ -98,7 +113,7 @@ export default function PublicTest() {
   if (phase === 'expired') return <Center><AlertCircle className="h-10 w-10 text-yellow-500 mb-3" /><p>This test has expired.</p></Center>;
   if (phase === 'landing') return <TestLanding test={test} onStart={start} error={error} />;
   if (phase === 'running') return <TestRunner test={test} questions={attemptQuestions} onSubmit={submit} />;
-  if (phase === 'result') return <TestResult test={test} questions={attemptQuestions} answers={answers} score={result.score} total={result.total} passed={result.passed} streakBest={result.streakBest} />;
+  if (phase === 'result') return <TestResult test={test} questions={attemptQuestions} histories={answers} score={result.score} total={result.total} passed={result.passed} streakBest={result.streakBest} />;
   return null;
 }
 
