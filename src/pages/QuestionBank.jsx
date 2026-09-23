@@ -5,9 +5,13 @@ import { useSyncedCollection } from '@/lib/cloudData';
 import { useToast } from '@/components/ui/use-toast';
 import { uid } from '@/lib/seed';
 import { downloadQuestionTemplate, parseQuestionsFromFile } from '@/lib/questionImport';
+import RichText from '@/components/RichText';
+import RichTextEditor from '@/components/RichTextEditor';
+import { sanitizeHtml, stripHtml, escapeHtml } from '@/lib/htmlUtils';
 
 const EMPTY = {
   text: '',
+  textHtml: '',
   type: 'mc',
   options: ['', ''],
   correctAnswer: '',
@@ -53,11 +57,20 @@ export default function QuestionBank() {
 
   const openNew = () => setEditing({ ...EMPTY, authorTrainerName: trainers[0]?.name || '', id: null });
   const openEdit = (q) =>
-    setEditing({ ...q, options: q.options?.length ? [...q.options] : ['', ''] });
+    setEditing({
+      ...q,
+      options: q.options?.length ? [...q.options] : ['', ''],
+      textHtml: q.textHtml || (q.text ? `<p>${escapeHtml(q.text)}</p>` : ''),
+    });
 
   const saveQuestion = () => {
-    const text = editing.text.trim();
+    const rawHtml = sanitizeHtml(editing.textHtml || '');
+    const text = stripHtml(rawHtml).trim();
     if (!text) return;
+    // Only carry rich HTML when the content actually has an image or formatting;
+    // otherwise keep questions plain so existing behavior is unchanged.
+    const isRich = /<(img|strong|em|u|s|b|i|ol|ul|li)\b/i.test(rawHtml);
+    const textHtml = isRich ? rawHtml : '';
     const isEssay = editing.type === 'essay';
     const options = isEssay ? [] : editing.options.map((o) => o.trim()).filter(Boolean);
     const correctAnswer = isEssay ? '' : editing.correctAnswer;
@@ -67,13 +80,13 @@ export default function QuestionBank() {
     if (editing.id) {
       setQuestions(
         questions.map((q) =>
-          q.id === editing.id ? { ...q, text, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName, lastModifiedAt: now } : q
+          q.id === editing.id ? { ...q, text, textHtml, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName, lastModifiedAt: now } : q
         )
       );
     } else {
       setQuestions([
         ...questions,
-        { id: uid(), text, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName || 'Unknown', createdAt: now, lastModifiedAt: now },
+        { id: uid(), text, textHtml, type: editing.type, options, correctAnswer, group, authorTrainerName: editing.authorTrainerName || 'Unknown', createdAt: now, lastModifiedAt: now },
       ]);
     }
     setEditing(null);
@@ -204,7 +217,11 @@ export default function QuestionBank() {
                     </button>
                   </div>
                 </div>
-                <p className="mt-3 font-medium leading-snug">{q.text}</p>
+                {q.textHtml ? (
+                  <div className="mt-3"><RichText html={q.textHtml} variant="card" /></div>
+                ) : (
+                  <p className="mt-3 font-medium leading-snug">{q.text}</p>
+                )}
                 {q.type === 'mc' && (
                   <div className="mt-3 space-y-1.5">
                     {q.options.map((o, i) => (
@@ -443,14 +460,14 @@ function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) 
 
         <div className="space-y-4">
           <div>
-            <label className="text-sm text-muted-foreground">Question Text</label>
-            <textarea
-              value={editing.text}
-              onChange={(e) => setEditing({ ...editing, text: e.target.value })}
-              placeholder="Type the question..."
-              rows={3}
-              className="glass-input w-full px-4 py-2.5 mt-1 resize-none"
-            />
+            <label className="text-sm text-muted-foreground">Question Text <span className="text-xs text-muted-foreground/70">— paste an image or use the image icon to upload inline</span></label>
+            <div className="mt-1">
+              <RichTextEditor
+                value={editing.textHtml || ''}
+                onChange={(v) => setEditing({ ...editing, textHtml: v, text: stripHtml(v) })}
+                placeholder="Type the question..."
+              />
+            </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">

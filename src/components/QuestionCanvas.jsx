@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TypeToolbar from '@/components/TypeToolbar';
+import RichText from '@/components/RichText';
 
 /**
  * Question Display Canvas — container-filling adaptive typography with a
@@ -23,7 +24,8 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const { containerRef, textRef, baseFont } = useAutoFitText(question?.text, zoomPct, [question?.id, isEssay]);
+  const hasRich = !!(question?.textHtml && question.textHtml.trim());
+  const { containerRef, textRef, baseFont } = useAutoFitText(hasRich ? question.textHtml : question?.text, zoomPct, [question?.id, isEssay, question?.textHtml]);
 
   if (!question) return null;
 
@@ -63,13 +65,19 @@ export default function QuestionCanvas({ question, revealed, eliminated = [], pi
         className="w-full overflow-y-auto pr-1"
         style={{ minHeight: '1.5em', maxHeight: isEssay ? '46vh' : '24vh' }}
       >
-        <p
-          ref={textRef}
-          className="font-display font-semibold leading-snug break-words"
-          style={{ fontSize: `${fontPx}px` }}
-        >
-          {question.text}
-        </p>
+        {hasRich ? (
+          <div ref={textRef} className="font-display font-semibold leading-snug break-words">
+            <RichText html={question.textHtml} variant="canvas" />
+          </div>
+        ) : (
+          <p
+            ref={textRef}
+            className="font-display font-semibold leading-snug break-words"
+            style={{ fontSize: `${fontPx}px` }}
+          >
+            {question.text}
+          </p>
+        )}
       </div>
 
       {isEssay ? null : (

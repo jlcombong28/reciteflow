@@ -8,6 +8,10 @@
     "text": {
       "type": "string"
     },
+    "textHtml": {
+      "type": "string",
+      "default": ""
+    },
     "type": {
       "type": "string",
       "enum": [

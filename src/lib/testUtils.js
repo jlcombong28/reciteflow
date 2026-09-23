@@ -23,6 +23,7 @@ export function buildAttemptQuestions(test, questions) {
   return qs.map((q) => ({
     id: q.id,
     text: q.text,
+    textHtml: q.textHtml || '',
     type: q.type,
     correctAnswer: q.correctAnswer,
     options: buildOptions(q, test),

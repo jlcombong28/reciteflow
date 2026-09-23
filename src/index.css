@@ -167,6 +167,17 @@
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     color: hsl(var(--muted-foreground));
   }
+  .ql-toolbar.ql-snow { border: none !important; background: transparent !important; padding: 0 0 6px !important; }
+  .ql-container.ql-snow { border: none !important; min-height: 150px; font-family: var(--font-body); }
+  .ql-editor { min-height: 150px; font-size: 15px; padding: 8px 6px; }
+  .ql-editor.ql-blank::before { color: hsl(var(--muted-foreground)); font-style: normal; opacity: 0.7; }
+  .ql-snow .ql-stroke { stroke: hsl(var(--muted-foreground)); }
+  .ql-snow .ql-fill { fill: hsl(var(--muted-foreground)); }
+  .ql-snow.ql-toolbar button:hover .ql-stroke,
+  .ql-snow.ql-toolbar button.ql-active .ql-stroke { stroke: hsl(var(--primary)); }
+  .ql-snow.ql-toolbar button:hover .ql-fill,
+  .ql-snow.ql-toolbar button.ql-active .ql-fill { fill: hsl(var(--primary)); }
+  .ql-snow.ql-toolbar button.ql-active { background: hsl(var(--primary) / 0.1); }
 }
 
 @layer utilities {

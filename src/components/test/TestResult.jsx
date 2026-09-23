@@ -1,5 +1,6 @@
 import { Trophy, XCircle, CheckCircle2 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import RichText from '@/components/RichText';
 
 export default function TestResult({ test, questions, answers, score, total, passed, streakBest }) {
   const pct = total ? Math.round((score / total) * 100) : 0;
@@ -28,7 +29,11 @@ export default function TestResult({ test, questions, answers, score, total, pas
                   <div className="flex items-start gap-2">
                     {correct ? <CheckCircle2 className="h-5 w-5 text-accent2 shrink-0 mt-0.5" /> : <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />}
                     <div>
-                      <p className="font-medium">{q.text}</p>
+                      {q.textHtml ? (
+                        <div className="font-medium"><RichText html={q.textHtml} variant="review" /></div>
+                      ) : (
+                        <p className="font-medium">{q.text}</p>
+                      )}
                       <p className="text-sm text-muted-foreground mt-1">Your answer: <span className={correct ? 'text-accent2 font-medium' : 'text-destructive font-medium'}>{chosen || '—'}</span></p>
                       {!correct && <p className="text-sm text-accent2 mt-0.5">Correct: {q.correctAnswer}</p>}
                     </div>

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Lightbulb, User } from 'lucide-react';
 import { useAutoFitText } from '@/hooks/useAutoFitText';
 import TimerBar from '@/components/live/TimerBar';
+import RichText from '@/components/RichText';
 
 /**
  * Fullscreen, distraction-free question display.
@@ -9,7 +10,8 @@ import TimerBar from '@/components/live/TimerBar';
  * synced timer bar. Option interaction mirrors the stage so state stays in sync.
  */
 export default function QuestionFullscreen({ question, revealed, eliminated = [], pickedWrong = null, interactive = false, onSelectOption, timer, onClose, traineeName }) {
-  const { containerRef, textRef } = useAutoFitText(question?.text, 100, [question?.id], 200);
+  const hasRich = !!(question?.textHtml && question.textHtml.trim());
+  const { containerRef, textRef } = useAutoFitText(hasRich ? question.textHtml : question?.text, 100, [question?.id, question?.textHtml], 200);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -41,9 +43,15 @@ export default function QuestionFullscreen({ question, revealed, eliminated = []
           ref={containerRef}
           className="w-full max-w-5xl flex-1 min-h-0 flex items-center justify-center overflow-hidden"
         >
-          <p ref={textRef} className="w-full font-display font-bold leading-tight text-center break-words text-foreground">
-            {question.text}
-          </p>
+          {hasRich ? (
+            <div ref={textRef} className="w-full font-display font-bold leading-tight text-center break-words text-foreground">
+              <RichText html={question.textHtml} variant="fullscreen" />
+            </div>
+          ) : (
+            <p ref={textRef} className="w-full font-display font-bold leading-tight text-center break-words text-foreground">
+              {question.text}
+            </p>
+          )}
         </div>
 
         {!isEssay && options.length > 0 && (

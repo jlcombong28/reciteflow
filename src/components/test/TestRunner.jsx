@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { ChevronLeft, ChevronRight, Flag, Flame, CheckCircle2, XCircle } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import RichText from '@/components/RichText';
 
 /**
  * Lightweight, lag-free test runner: one question at a time, countdown timer,
@@ -77,7 +78,11 @@ export default function TestRunner({ test, questions, onSubmit }) {
 
       <GlassCard strong className="p-6 md:p-8 flex-1 flex flex-col animate-rise" key={q.id}>
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3">Question {idx + 1} of {total}</p>
-        <p className="font-display font-bold text-xl md:text-2xl leading-snug">{q.text}</p>
+        {q.textHtml ? (
+          <div className="font-display font-bold text-xl md:text-2xl leading-snug"><RichText html={q.textHtml} variant="test" /></div>
+        ) : (
+          <p className="font-display font-bold text-xl md:text-2xl leading-snug">{q.text}</p>
+        )}
 
         <div className="mt-6 grid gap-3">
           {q.options.map((opt, i) => {
