@@ -2,6 +2,22 @@ import { useEffect, useState, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { loadData } from '@/lib/storage';
 import { uid, DEFAULT_TRAINERS, DEFAULT_QUESTIONS } from '@/lib/seed';
+import { logVersionEntries } from '@/lib/activityLog';
+
+function recordTitle(item) {
+  if (!item) return '';
+  return item.batchName || item.title || item.name || (item.text ? String(item.text).replace(/<[^>]+>/g, '').trim().slice(0, 60) : '') || item.id;
+}
+
+function diffFields(prev, next) {
+  const keys = new Set([...Object.keys(prev || {}), ...Object.keys(next || {})]);
+  const out = [];
+  for (const k of keys) {
+    if (k === 'id') continue;
+    if (JSON.stringify(prev?.[k]) !== JSON.stringify(next?.[k])) out.push(k);
+  }
+  return out;
+}
 
 /**
  * Cloud-backed, real-time synced collections.
@@ -103,6 +119,18 @@ function getStore(name) {
       return prev && JSON.stringify(prev) !== JSON.stringify(i);
     });
     const toDelete = cur.filter((i) => !nextMap.has(i.id));
+
+    // record meaningful record changes for the version history
+    const logEntries = [];
+    toCreate.forEach((i) => logEntries.push({ entity: name, op: 'create', ref: i.id, title: recordTitle(i) }));
+    toUpdate.forEach((i) => {
+      const prev = curMap.get(i.id);
+      const changed = diffFields(prev, i);
+      if (changed.length && changed.every((k) => k === 'liveState')) return; // skip ephemeral live-state churn
+      logEntries.push({ entity: name, op: 'update', ref: i.id, title: recordTitle(i), changed });
+    });
+    toDelete.forEach((i) => logEntries.push({ entity: name, op: 'delete', ref: i.id, title: recordTitle(i) }));
+    if (logEntries.length) logVersionEntries(logEntries);
 
     // optimistic local update
     setState({ items: next });

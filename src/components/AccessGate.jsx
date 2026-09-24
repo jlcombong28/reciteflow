@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { User, ArrowRight, Building2, Clock, BarChart3, Scale, Shield, ChevronDown } from 'lucide-react';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { resolveCode, setActiveSession } from '@/lib/permissions';
+import { logActivity } from '@/lib/activityLog';
 
 const FEATURES = [
   { icon: Scale, label: 'Fair Selection' },
@@ -39,6 +40,7 @@ export default function AccessGate({ onUnlock }) {
     }
     setError('');
     setActiveSession(resolved.code, resolved.tier);
+    logActivity('sign_in', { trainer, tier: resolved.tier });
     setLoading(true);
     setTimeout(() => onUnlock(trainer, remember), 250);
   };

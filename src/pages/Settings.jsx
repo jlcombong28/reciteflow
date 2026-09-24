@@ -3,10 +3,14 @@ import { KeyRound, Lock, Check, ShieldCheck, Plus, Trash2, UserCog } from 'lucid
 import GlassCard from '@/components/GlassCard';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { usePermissions, SUPER_CODE, saveCodes, setActiveSession } from '@/lib/permissions';
+import { useLogs } from '@/hooks/useLogs';
+import { logActivity, clearActivityLog, clearVersionLog } from '@/lib/activityLog';
+import SettingsLogs from '@/components/SettingsLogs';
 
 export default function Settings() {
   const [, setUnlocked] = useLocalStorage('rf-unlocked', false);
   const { codes, activeCode, activeTier, activeLabel, isSuperAdmin } = usePermissions();
+  const { activity, versions } = useLogs();
 
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -21,6 +25,7 @@ export default function Settings() {
   const [codeErr, setCodeErr] = useState('');
 
   const lock = () => {
+    logActivity('lock_site');
     setUnlocked(false);
     window.location.href = '/';
   };
@@ -40,6 +45,7 @@ export default function Settings() {
     map[next] = { tier, label: tier === 'super' ? 'Super Admin' : 'Admin' };
     saveCodes(map);
     setActiveSession(next, tier);
+    logActivity('code_change', { from: current, to: next });
     setCurrent(''); setNext(''); setConfirm('');
     setMsg('Access code updated.');
   };
@@ -51,6 +57,7 @@ export default function Settings() {
     if (codes[c]) return setCodeErr('That code already exists.');
     const map = { ...codes, [c]: { tier: newTier === 'super' ? 'super' : 'admin', label: newTier === 'super' ? 'Super Admin' : 'Admin' } };
     saveCodes(map);
+    logActivity('code_add', { code: c, tier: newTier });
     setNewCode(''); setNewTier('admin');
     setCodeMsg(`Added code ${c}.`);
   };
@@ -60,6 +67,7 @@ export default function Settings() {
     const map = { ...codes };
     delete map[c];
     saveCodes(map);
+    logActivity('code_remove', { code: c });
     setCodeMsg(`Removed code ${c}.`);
   };
 
@@ -67,6 +75,7 @@ export default function Settings() {
     if (c === SUPER_CODE) return;
     const map = { ...codes, [c]: { tier, label: tier === 'super' ? 'Super Admin' : 'Admin' } };
     saveCodes(map);
+    logActivity('code_tier', { code: c, tier });
   };
 
   return (
@@ -208,6 +217,15 @@ export default function Settings() {
           Lock now
         </button>
       </GlassCard>
+
+      {isSuperAdmin && (
+        <SettingsLogs
+          activity={activity}
+          versions={versions}
+          onClearActivity={clearActivityLog}
+          onClearVersion={clearVersionLog}
+        />
+      )}
     </div>
   );
 }
