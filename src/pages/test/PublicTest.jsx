@@ -1,9 +1,10 @@
 import { useParams } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { buildAttemptQuestions } from '@/lib/testUtils';
 import { scoreTest } from '@/lib/scoring';
 import { uid } from '@/lib/seed';
+import { nickBase, candidateNicks } from '@/lib/nickname';
 import { Loader2, AlertCircle } from 'lucide-react';
 import TestLanding from '@/components/test/TestLanding';
 import TestRunner from '@/components/test/TestRunner';
@@ -24,6 +25,7 @@ export default function PublicTest() {
   const [bankQuestions, setBankQuestions] = useState([]);
   const [attemptQuestions, setAttemptQuestions] = useState([]);
   const [attemptServerId, setAttemptServerId] = useState(null);
+  const [nickname, setNickname] = useState('');
   const [answers, setAnswers] = useState([]);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -50,21 +52,45 @@ export default function PublicTest() {
     return () => { active = false; };
   }, [testId]);
 
-  const start = async ({ firstName, lastName, email }) => {
+  // Global uniqueness check + same-base suggestions (debounced by caller).
+  const checkNickname = useCallback(async (n) => {
+    const existing = await base44.entities.TestAttempt.filter({ nickname: n });
+    if (existing && existing.length) {
+      const base = nickBase(n);
+      const cands = candidateNicks(base);
+      let takenNames = [];
+      try {
+        const used = await base44.entities.TestAttempt.filter({ nickname: { $in: cands } });
+        takenNames = (used || []).map((r) => r.nickname).filter(Boolean);
+      } catch {
+        takenNames = existing.map((r) => r.nickname).filter(Boolean);
+      }
+      const free = cands.filter((c) => !takenNames.includes(c)).slice(0, 3);
+      return { taken: true, suggestions: free };
+    }
+    return { taken: false, suggestions: [] };
+  }, []);
+
+  const start = async ({ nickname }) => {
     setError('');
     try {
-      const existing = await base44.entities.TestAttempt.filter({ testId: test.id, email });
+      // Global uniqueness guard (race-safe re-check).
+      const existing = await base44.entities.TestAttempt.filter({ nickname });
       const used = existing ? existing.length : 0;
       if (test.maxAttemptsPerEmail > 0 && used >= test.maxAttemptsPerEmail) {
-        setError(`You've used all ${test.maxAttemptsPerEmail} attempt${test.maxAttemptsPerEmail === 1 ? '' : 's'} for this test.`);
+        setError('That nickname is already taken. Try a different one.');
         return;
       }
       const built = buildAttemptQuestions(test, bankQuestions);
       setAttemptQuestions(built);
+      setNickname(nickname);
       const rec = await base44.entities.TestAttempt.create({
         ref_id: uid(),
         testId: test.id,
-        firstName, lastName, email,
+        nickname,
+        firstName: '',
+        lastName: '',
+        email: '',
         score: 0,
         total: built.length,
         passed: false,
@@ -116,9 +142,9 @@ export default function PublicTest() {
   if (phase === 'loading') return <Center><Loader2 className="h-8 w-8 animate-spin text-primary" /></Center>;
   if (phase === 'notfound') return <Center><AlertCircle className="h-10 w-10 text-destructive mb-3" /><p>Test not found.</p></Center>;
   if (phase === 'expired') return <Center><AlertCircle className="h-10 w-10 text-yellow-500 mb-3" /><p>This test has expired.</p></Center>;
-  if (phase === 'landing') return <TestLanding test={test} onStart={start} error={error} />;
+  if (phase === 'landing') return <TestLanding test={test} onStart={start} error={error} checkNickname={checkNickname} />;
   if (phase === 'running') return <TestRunner test={test} questions={attemptQuestions} onSubmit={submit} />;
-  if (phase === 'result') return <TestResult test={test} questions={attemptQuestions} histories={answers} score={result.score} total={result.total} passed={result.passed} streakBest={result.streakBest} />;
+  if (phase === 'result') return <TestResult test={test} questions={attemptQuestions} histories={answers} nickname={nickname} score={result.score} total={result.total} passed={result.passed} streakBest={result.streakBest} />;
   return null;
 }
 

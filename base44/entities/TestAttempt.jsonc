@@ -8,6 +8,10 @@
     "testId": {
       "type": "string"
     },
+    "nickname": {
+      "type": "string",
+      "default": ""
+    },
     "firstName": {
       "type": "string"
     },
@@ -60,7 +64,7 @@
   "required": [
     "ref_id",
     "testId",
-    "email"
+    "nickname"
   ],
   "rls": {
     "create": true,

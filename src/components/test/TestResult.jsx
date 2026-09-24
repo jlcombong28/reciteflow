@@ -1,18 +1,40 @@
-import { Trophy, XCircle, CheckCircle2, Lightbulb, RotateCcw, CircleDot } from 'lucide-react';
+import { useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
+import { Trophy, XCircle, CheckCircle2, Lightbulb, RotateCcw, CircleDot, Download, Loader2 } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import RichText from '@/components/RichText';
 import { SCORING_STRATEGIES } from '@/lib/scoring';
 import { isRatingType, valueLabel, ratingTargetLabel } from '@/lib/ratingScales';
 
-export default function TestResult({ test, questions, histories, score, total, passed, streakBest }) {
+export default function TestResult({ test, questions, histories, score, total, passed, streakBest, nickname }) {
+  const cardRef = useRef(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const download = async () => {
+    if (!cardRef.current || downloading) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(cardRef.current, { backgroundColor: '#ffffff', scale: 2 });
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${nickname || 'result'}_result.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch { /* ignore */ }
+    setDownloading(false);
+  };
+
   const pct = total ? Math.round((score / total) * 100) : 0;
   const allowReview = !!(test.behavior_settings || {}).allow_review_answers;
   const strategyLabel = SCORING_STRATEGIES.find((s) => s.value === (test.behavior_settings?.scoring_strategy))?.label;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 max-w-2xl mx-auto w-full">
-      <GlassCard strong className="w-full p-7 md:p-9 animate-rise">
+      <GlassCard strong ref={cardRef} className="w-full p-7 md:p-9 animate-rise">
         <div className="text-center">
+          {nickname && <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2 font-mono">{nickname}</p>}
           <div className={`mx-auto h-20 w-20 rounded-full flex items-center justify-center mb-4 ${passed ? 'bg-accent2/15 text-accent2 glow-accent2' : 'bg-destructive/15 text-destructive'}`}>
             {passed ? <Trophy className="h-10 w-10" /> : <XCircle className="h-10 w-10" />}
           </div>
@@ -80,6 +102,17 @@ export default function TestResult({ test, questions, histories, score, total, p
         ) : (
           <p className="mt-8 text-center text-sm text-muted-foreground">Answer review is disabled for this test.</p>
         )}
+
+        <div className="mt-8 flex justify-center">
+          <button
+            onClick={download}
+            disabled={downloading}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold px-5 py-3 hover:opacity-90 transition disabled:opacity-60"
+          >
+            {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {downloading ? 'Preparing…' : 'Download Result'}
+          </button>
+        </div>
       </GlassCard>
     </div>
   );
