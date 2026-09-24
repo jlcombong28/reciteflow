@@ -5,13 +5,15 @@ import GlassCard from '@/components/GlassCard';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { exportSessionReportExcel, exportJSONBackup } from '@/lib/export';
 import { sessionCardStyle, sessionAccent } from '@/lib/sessionColor';
+import { usePermissions } from '@/lib/permissions';
 
 export default function Reports() {
   const [sessions, setSessions] = useSyncedCollection('Session', []);
   const [questions] = useSyncedCollection('Question', []);
+  const { canSeeItem } = usePermissions();
   const [selectedId, setSelectedId] = useState(sessions[0]?.id || null);
 
-  const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const list = [...sessions].filter(canSeeItem).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const session = list.find((s) => s.id === selectedId) || list[0];
   const records = session?.records || [];
 

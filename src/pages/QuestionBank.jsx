@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
-import { Library, Plus, Pencil, Trash2, X, Layers, Check, PenLine, ListChecks, FileDown, Upload, Search, Tag, ChevronDown, ChevronRight } from 'lucide-react';
+import { Library, Plus, Pencil, Trash2, X, Layers, Check, PenLine, ListChecks, FileDown, Upload, Search, Tag, ChevronDown, ChevronRight, EyeOff } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { useToast } from '@/components/ui/use-toast';
@@ -11,6 +11,8 @@ import { sanitizeHtml, stripHtml, escapeHtml } from '@/lib/htmlUtils';
 import { normalizeQuestion, buildOptionObjects, inferQuestionType, QUESTION_TYPE_LABELS, isRatingType } from '@/lib/questionMeta';
 import RatingEditor from '@/components/question/RatingEditor';
 import { defaultScaleConfig, scaleSummary, valueLabel, ratingTargetLabel } from '@/lib/ratingScales';
+import VisibilityToggle from '@/components/VisibilityToggle';
+import { usePermissions, stampCreator } from '@/lib/permissions';
 
 const EMPTY = {
   text: '',
@@ -28,6 +30,7 @@ const EMPTY = {
   general_rationale: '',
   default_points: 1,
   default_time_limit_sec: 0,
+  visible_to_admins: true,
 };
 
 function useDebounced(value, delay = 250) {
@@ -41,6 +44,7 @@ function useDebounced(value, delay = 250) {
 
 export default function QuestionBank() {
   const [trainers] = useSyncedCollection('Trainer', []);
+  const { isSuperAdmin, canSeeItem } = usePermissions();
   const [questions, setQuestions] = useSyncedCollection('Question', []);
   const [sets, setSets] = useSyncedCollection('QuestionSet', []);
   const [editing, setEditing] = useState(null);
@@ -99,6 +103,7 @@ export default function QuestionBank() {
       general_rationale: n.general_rationale || '',
       default_points: n.default_points ?? 1,
       default_time_limit_sec: n.default_time_limit_sec || 0,
+      visible_to_admins: n.visible_to_admins !== false,
     });
   };
 
@@ -148,10 +153,13 @@ export default function QuestionBank() {
       ...ratingFields,
     };
 
+    const ownership = {
+      visible_to_admins: editing.visible_to_admins !== false,
+    };
     if (editing.id) {
-      setQuestions((prev) => prev.map((q) => (q.id === editing.id ? { ...q, ...base, lastModifiedAt: now } : q)));
+      setQuestions((prev) => prev.map((q) => (q.id === editing.id ? { ...q, ...base, ...ownership, lastModifiedAt: now } : q)));
     } else {
-      setQuestions((prev) => [...prev, { id: uid(), ...base, createdAt: now, lastModifiedAt: now }]);
+      setQuestions((prev) => [...prev, stampCreator({ id: uid(), ...base, ...ownership, createdAt: now, lastModifiedAt: now })]);
     }
     setEditing(null);
   };
@@ -164,6 +172,7 @@ export default function QuestionBank() {
   const filtered = useMemo(() => {
     const f = debouncedSearch.trim().toLowerCase();
     return questions.filter((q) => {
+      if (!canSeeItem(q)) return false;
       if (filter !== 'all' && q.type !== filter) return false;
       if (groupFilter !== 'all' && (q.group || '') !== groupFilter) return false;
       if (tagFilter !== 'all' && !(q.tags || []).includes(tagFilter)) return false;
@@ -273,6 +282,7 @@ export default function QuestionBank() {
                         {QUESTION_TYPE_LABELS[n.question_type] || (isEssay ? 'Essay' : 'MC')}
                       </span>
                       {n.group && <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-foreground/10 text-muted-foreground">{n.group}</span>}
+                      {isSuperAdmin && q.visible_to_admins === false && <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-foreground/15 text-muted-foreground flex items-center gap-1"><EyeOff className="h-2.5 w-2.5" /> Private</span>}
                       {(n.tags || []).slice(0, 3).map((t) => (
                         <span key={t} className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary">#{t}</span>
                       ))}
@@ -375,6 +385,7 @@ function SetStepIndicator({ activeStep, nameFilled, hasSelection }) {
 }
 
 function SetsTab({ sets, setSets, questions, editor, setEditor }) {
+  const { canSeeItem } = usePermissions();
   const [name, setName] = useState('');
   const [selected, setSelected] = useState([]);
   const [filter, setFilter] = useState('');
@@ -382,6 +393,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
   const groups = Array.from(new Set(questions.map((q) => q.group).filter(Boolean))).sort();
 
   const filtered = questions.filter((q) => {
+    if (!canSeeItem(q)) return false;
     if (groupFilter !== 'all' && (q.group || '') !== groupFilter) return false;
     const f = filter.trim().toLowerCase();
     if (!f) return true;
@@ -494,6 +506,7 @@ function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) 
   const isIdentification = editing.question_type === 'identification';
   const isRating = isRatingType(editing.question_type);
   const hasOptions = !isIdentification && !isRating;
+  const { isSuperAdmin } = usePermissions();
 
   const setOption = (i, val) => {
     const options = [...editing.options];
@@ -656,6 +669,12 @@ function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) 
             </div>
           </div>
         </div>
+
+        {isSuperAdmin && (
+          <div className="pt-2">
+            <VisibilityToggle value={editing.visible_to_admins !== false} onChange={(v) => setEditing({ ...editing, visible_to_admins: v })} />
+          </div>
+        )}
 
         <div className="flex justify-end gap-2 mt-6">
           <button onClick={() => setEditing(null)} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-foreground/10 transition">Cancel</button>

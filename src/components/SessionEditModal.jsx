@@ -3,6 +3,8 @@ import { Settings2, Users, Library, Clock, X, Check, ClipboardPaste, Plus, Palet
 import GlassCard from '@/components/GlassCard';
 import SessionColorPicker from '@/components/SessionColorPicker';
 import { parseRoster } from '@/lib/export';
+import VisibilityToggle from '@/components/VisibilityToggle';
+import { usePermissions } from '@/lib/permissions';
 
 /**
  * Modal editor for an existing session. Mirrors the SessionSetup layout but
@@ -21,7 +23,9 @@ export default function SessionEditModal({ session, trainers, questions, sets, o
   const [selectedIds, setSelectedIds] = useState(session.questionIds || []);
   const [timerEnabled, setTimerEnabled] = useState(session.timerEnabled !== false);
   const [timerDuration, setTimerDuration] = useState(session.timerDuration || 30);
+  const [visible, setVisible] = useState(session.visible_to_admins !== false);
   const [error, setError] = useState('');
+  const { isSuperAdmin, canSeeItem } = usePermissions();
 
   const parseBulk = () => {
     const parsed = parseRoster(rosterText);
@@ -71,6 +75,7 @@ export default function SessionEditModal({ session, trainers, questions, sets, o
       questionIds: selectedIds,
       timerEnabled,
       timerDuration: Number(timerDuration) || 30,
+      visible_to_admins: visible,
     });
   };
 
@@ -149,7 +154,7 @@ export default function SessionEditModal({ session, trainers, questions, sets, o
               ))}
             </div>
             <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-              {questions.map((q) => {
+              {questions.filter(canSeeItem).map((q) => {
                 const on = selectedIds.includes(q.id);
                 return (
                   <button key={q.id} onClick={() => toggleQuestion(q.id)} className={`w-full text-left rounded-xl border px-4 py-3 flex items-start gap-3 transition ${on ? 'border-primary bg-primary/10' : 'border-foreground/10 bg-foreground/5 hover:border-foreground/20'}`}>
@@ -185,6 +190,12 @@ export default function SessionEditModal({ session, trainers, questions, sets, o
           </section>
 
           {error && <p className="text-destructive text-sm text-center">{error}</p>}
+
+          {isSuperAdmin && (
+            <div className="pt-1">
+              <VisibilityToggle value={visible} onChange={setVisible} label="Session visible to other admins" />
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button onClick={onClose} className="rounded-xl glass px-4 py-2.5 text-sm hover:bg-foreground/10 transition">Cancel</button>

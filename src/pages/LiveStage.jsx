@@ -21,6 +21,7 @@ import { useHotkeys } from '@/hooks/useHotkeys';
 import { useTimer } from '@/hooks/useTimer';
 import { normalizeQuestion } from '@/lib/questionMeta';
 import { uid } from '@/lib/seed';
+import { usePermissions, stampCreator } from '@/lib/permissions';
 
 export default function LiveStage() {
   const { sessionId } = useParams();
@@ -48,7 +49,8 @@ export default function LiveStage() {
 }
 
 function SessionPicker({ sessions, setSessions, trainers, questions, sets, navigate }) {
-  const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const { canSeeItem } = usePermissions();
+  const list = [...sessions].filter(canSeeItem).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const [editingId, setEditingId] = useState(null);
   const [colorPickerId, setColorPickerId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
@@ -62,7 +64,7 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
   };
 
   const duplicate = (s) => {
-    const copy = {
+    const copy = stampCreator({
       ...s,
       id: uid(),
       ref_id: undefined,
@@ -72,7 +74,8 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
       liveState: {},
       endedAt: '',
       createdAt: new Date().toISOString(),
-    };
+      visible_to_admins: s.visible_to_admins !== false,
+    });
     delete copy.ref_id;
     setSessions((prev) => [...prev, copy]);
   };

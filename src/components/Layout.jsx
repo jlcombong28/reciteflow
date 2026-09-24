@@ -1,7 +1,8 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart, ChevronsLeft, ChevronsRight, Settings as SettingsIcon, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, Users, Library, Settings2, Radio, FileBarChart, ChevronsLeft, ChevronsRight, Settings as SettingsIcon, ClipboardCheck, ShieldCheck } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { usePermissions } from '@/lib/permissions';
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -18,6 +19,7 @@ export default function Layout({ children }) {
   const { pathname } = useLocation();
   const isLive = pathname.startsWith('/live');
   const [collapsed, setCollapsed] = useLocalStorage('rf-sidebar-collapsed', false);
+  const { activeLabel, isSuperAdmin } = usePermissions();
 
   // Fullscreen on the Live Stage — no sidebar, no top bar.
   if (isLive) {
@@ -71,6 +73,10 @@ export default function Layout({ children }) {
           ))}
         </nav>
         <div className="p-4 space-y-3">
+          <div className={`flex items-center gap-2 rounded-xl glass px-3 py-2 text-xs ${collapsed ? 'justify-center' : ''}`}>
+            <ShieldCheck className={`h-3.5 w-3.5 shrink-0 ${isSuperAdmin ? 'text-primary' : 'text-muted-foreground'}`} />
+            {!collapsed && <span className="font-medium truncate">{activeLabel}</span>}
+          </div>
           <ThemeToggle className="w-full justify-center" showLabel={!collapsed} />
           {!collapsed && (
             <div className="glass rounded-xl p-3 text-[11px] text-muted-foreground leading-relaxed">
@@ -98,7 +104,12 @@ export default function Layout({ children }) {
             </div>
             <span className="font-display font-bold tracking-tight">Recite<span className="text-gradient">Flow</span></span>
           </div>
-          <ThemeToggle showLabel={false} />
+          <div className="flex items-center gap-2">
+            <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${isSuperAdmin ? 'bg-primary/15 text-primary' : 'bg-foreground/10 text-muted-foreground'}`}>
+              <ShieldCheck className="h-3 w-3" /> {activeLabel}
+            </span>
+            <ThemeToggle showLabel={false} />
+          </div>
         </div>
         <nav className="flex gap-1 px-2 pb-2 overflow-x-auto">
           {NAV.map((item) => (

@@ -7,9 +7,12 @@ import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
 import { parseRoster } from '@/lib/export';
 import { isRatingType } from '@/lib/questionMeta';
+import VisibilityToggle from '@/components/VisibilityToggle';
+import { usePermissions, stampCreator } from '@/lib/permissions';
 
 export default function SessionSetup() {
   const navigate = useNavigate();
+  const { isSuperAdmin, canSeeItem } = usePermissions();
   const [trainers] = useSyncedCollection('Trainer', []);
   const [questions] = useSyncedCollection('Question', []);
   const [sets] = useSyncedCollection('QuestionSet', []);
@@ -26,6 +29,7 @@ export default function SessionSetup() {
   const [timerEnabled, setTimerEnabled] = useState(true);
   const [timerDuration, setTimerDuration] = useState(30);
   const [color, setColor] = useState('');
+  const [visible, setVisible] = useState(true);
   const [error, setError] = useState('');
 
   const parseBulk = () => {
@@ -78,7 +82,7 @@ export default function SessionSetup() {
     setError('');
 
     const id = uid();
-    const session = {
+    const session = stampCreator({
       id,
       trainerName,
       batchName: batchName.trim(),
@@ -92,7 +96,8 @@ export default function SessionSetup() {
       status: 'active',
       records: [],
       createdAt: new Date().toISOString(),
-    };
+      visible_to_admins: visible,
+    });
     setSessions([...sessions, session]);
     navigate(`/live/${id}`);
   };
@@ -206,7 +211,7 @@ export default function SessionSetup() {
         </div>
 
         <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-          {questions.filter((q) => !isRatingType(q.question_type)).map((q) => {
+          {questions.filter((q) => !isRatingType(q.question_type) && canSeeItem(q)).map((q) => {
             const on = selectedIds.includes(q.id);
             return (
               <button
@@ -258,6 +263,12 @@ export default function SessionSetup() {
       </GlassCard>
 
       {error && <p className="text-destructive text-sm text-center">{error}</p>}
+
+      {isSuperAdmin && (
+        <GlassCard className="p-5">
+          <VisibilityToggle value={visible} onChange={setVisible} label="Session visible to other admins" />
+        </GlassCard>
+      )}
 
       <div className="flex justify-end">
         <button
