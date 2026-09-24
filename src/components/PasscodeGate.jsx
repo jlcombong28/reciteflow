@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
+import { resolveCode } from '@/lib/permissions';
 
 export default function PasscodeGate({ onSuccess, title = 'Admin Access', description = 'Enter passcode to manage trainers.' }) {
   const [code, setCode] = useState('');
@@ -7,7 +8,7 @@ export default function PasscodeGate({ onSuccess, title = 'Admin Access', descri
 
   const submit = (e) => {
     e.preventDefault();
-    if (code === '0000') {
+    if (resolveCode(code)) {
       setError(false);
       onSuccess();
     } else {
@@ -36,7 +37,7 @@ export default function PasscodeGate({ onSuccess, title = 'Admin Access', descri
             placeholder="\u2022\u2022\u2022\u2022"
             className={`glass-input w-full text-center text-2xl tracking-[0.5em] py-3 ${error ? 'border-destructive glow-danger animate-shake' : ''}`}
           />
-          {error && <p className="text-destructive text-xs">Incorrect passcode. Try 0000.</p>}
+          {error && <p className="text-destructive text-xs">Incorrect passcode.</p>}
           <button
             type="submit"
             className="w-full rounded-xl bg-gradient-to-r from-primary to-accent2 text-primary-foreground font-semibold py-3 hover:opacity-90 transition flex items-center justify-center gap-2"

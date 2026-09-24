@@ -4,9 +4,11 @@ import GlassCard from '@/components/GlassCard';
 import PasscodeGate from '@/components/PasscodeGate';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
+import { usePermissions } from '@/lib/permissions';
 
 export default function Trainers() {
   const [unlocked, setUnlocked] = useState(false);
+  const { canRemoveTrainer } = usePermissions();
   const [trainers, setTrainers] = useSyncedCollection('Trainer', []);
   const [name, setName] = useState('');
   const [editingId, setEditingId] = useState(null);
@@ -125,12 +127,15 @@ export default function Trainers() {
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button
-                        onClick={() => removeTrainer(t.id)}
-                        className="rounded-lg p-2 hover:bg-foreground/10 transition text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canRemoveTrainer && (
+                        <button
+                          onClick={() => removeTrainer(t.id)}
+                          className="rounded-lg p-2 hover:bg-foreground/10 transition text-muted-foreground hover:text-destructive"
+                          title="Remove trainer (super admin only)"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   </>
                 )}

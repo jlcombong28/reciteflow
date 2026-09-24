@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { User, ArrowRight, Building2, Clock, BarChart3, Scale, Shield, ChevronDown } from 'lucide-react';
-import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useSyncedCollection } from '@/lib/cloudData';
+import { resolveCode, setActiveSession } from '@/lib/permissions';
 
 const FEATURES = [
   { icon: Scale, label: 'Fair Selection' },
@@ -12,7 +12,6 @@ const FEATURES = [
 
 export default function AccessGate({ onUnlock }) {
   const [cloudTrainers] = useSyncedCollection('Trainer', []);
-  const [accessCode] = useLocalStorage('rf-access-code', '0000');
   const trainers = useMemo(() => {
     const list = [...cloudTrainers];
     if (!list.some((t) => (t.name || '').toLowerCase() === 'lester')) {
@@ -32,12 +31,14 @@ export default function AccessGate({ onUnlock }) {
       setError('Please choose a trainer.');
       return;
     }
-    if (code !== accessCode) {
+    const resolved = resolveCode(code);
+    if (!resolved) {
       setError('Incorrect access code.');
       setCode('');
       return;
     }
     setError('');
+    setActiveSession(resolved.code, resolved.tier);
     setLoading(true);
     setTimeout(() => onUnlock(trainer, remember), 250);
   };
