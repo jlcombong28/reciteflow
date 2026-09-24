@@ -23,12 +23,14 @@ export default function TestLanding({ test, onStart, error, checkNickname }) {
       if (!active) return;
       if (res.taken) { setStatus('taken'); setSuggestions(res.suggestions || []); }
       else setStatus('valid');
-    }, 450);
+    }, 300);
     return () => { active = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [normalized, formatOk]);
 
-  const canStart = status === 'valid';
+  // Don't make the user wait on the async uniqueness check to press Start —
+  // format validity + not-known-taken is enough; the server re-checks on submit.
+  const canStart = formatOk && status !== 'taken';
   const submit = async (e) => {
     e.preventDefault();
     if (!canStart) return;
@@ -60,6 +62,7 @@ export default function TestLanding({ test, onStart, error, checkNickname }) {
                 value={nick}
                 onChange={(e) => setNick(e.target.value)}
                 placeholder="e.g. JOHN01"
+                autoFocus
                 autoCapitalize="characters"
                 autoCorrect="off"
                 spellCheck={false}
