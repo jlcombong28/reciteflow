@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, Lock, Check, ShieldCheck, Plus, Trash2, UserCog, EyeOff } from 'lucide-react';
+import { KeyRound, Lock, Check, ShieldCheck, Plus, Trash2, UserCog } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { usePermissions, SUPER_CODE, saveCodes, setActiveSession } from '@/lib/permissions';
@@ -208,12 +208,6 @@ export default function Settings() {
           Lock now
         </button>
       </GlassCard>
-
-      {!isSuperAdmin && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-          <EyeOff className="h-3.5 w-3.5" /> Admin access — code management and trainer removal are restricted to super admins.
-        </p>
-      )}
     </div>
   );
 }
