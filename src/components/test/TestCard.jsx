@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Clock, ListChecks, Target, Copy, Trash2, Pencil, Link2, Check, Users, Eye, EyeOff } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
+import ExposeToggle from '@/components/ExposeToggle';
 import { publicTestUrl } from '@/lib/testUtils';
 
-export default function TestCard({ test, attempts, onEdit, onDelete, onCopy }) {
+export default function TestCard({ test, attempts, onEdit, onDelete, onCopy, isSuperAdmin, onToggleVisibility }) {
   const [copied, setCopied] = useState(false);
   const url = publicTestUrl(test.id);
   const used = attempts.filter((a) => a.testId === test.id).length;
@@ -33,6 +34,12 @@ export default function TestCard({ test, attempts, onEdit, onDelete, onCopy }) {
         <span className={`flex items-center gap-1.5 ${test.answerRevealMode === 'after_each' ? 'text-accent2' : 'text-muted-foreground'}`}>
           {test.answerRevealMode === 'after_each' ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />} {test.answerRevealMode === 'after_each' ? 'Reveal' : 'Hidden'}
         </span>
+        {isSuperAdmin && (
+          <ExposeToggle
+            visible={test.visible_to_admins !== false}
+            onChange={onToggleVisibility}
+          />
+        )}
       </div>
       {test.expirationDate && <p className="text-xs text-muted-foreground mt-2">Expires {new Date(test.expirationDate).toLocaleString()}</p>}
       <div className="mt-4 flex items-center gap-2 rounded-xl glass p-2 pl-3">

@@ -8,6 +8,7 @@ import TestCard from '@/components/test/TestCard';
 import TestEditor from '@/components/test/TestEditor';
 import LiveAttempts from '@/components/test/LiveAttempts';
 import TestReports from '@/components/test/TestReports';
+import { usePermissions, stampCreator } from '@/lib/permissions';
 
 export default function TestSimulator() {
   const [tests, setTests] = useSyncedCollection('Test', []);
@@ -18,22 +19,29 @@ export default function TestSimulator() {
   const [tab, setTab] = useState('tests');
   const [editing, setEditing] = useState(null);
   const { toast } = useToast();
+  const { canSeeItem, isSuperAdmin } = usePermissions();
+
+  const toggleTestVisibility = (t, v) =>
+    setTests(tests.map((x) => (x.id === t.id ? { ...x, visible_to_admins: v } : x)));
 
   const saveTest = (data) => {
     const exists = tests.some((t) => t.id === data.id);
-    setTests(exists ? tests.map((t) => (t.id === data.id ? data : t)) : [...tests, data]);
+    const stamped = exists ? data : stampCreator(data);
+    setTests(exists ? tests.map((t) => (t.id === data.id ? stamped : t)) : [...tests, stamped]);
     setEditing(null);
     toast({ title: exists ? 'Test updated' : 'Test created', description: 'Share the link to invite examinees.' });
   };
 
   const copyTest = (t) => {
-    const dup = { ...t, id: uid(), title: `${t.title} (Copy)`, createdAt: new Date().toISOString() };
+    const dup = stampCreator({ ...t, id: uid(), title: `${t.title} (Copy)`, createdAt: new Date().toISOString(), visible_to_admins: t.visible_to_admins !== false });
     setTests([...tests, dup]);
     toast({ title: 'Test duplicated', description: `"${dup.title}" ready to edit.` });
   };
 
   const deleteTest = (t) => setTests(tests.filter((x) => x.id !== t.id));
   const deleteAttempt = (a) => setAttempts(attempts.filter((x) => x.id !== a.id));
+
+  const visibleTests = tests.filter(canSeeItem);
 
   return (
     <div className="space-y-6">
@@ -48,13 +56,13 @@ export default function TestSimulator() {
       </div>
 
       <div className="flex gap-1 glass rounded-xl p-1 w-fit">
-        <TabBtn active={tab === 'tests'} onClick={() => setTab('tests')} icon={ListChecks} label={`Tests (${tests.length})`} />
+        <TabBtn active={tab === 'tests'} onClick={() => setTab('tests')} icon={ListChecks} label={`Tests (${visibleTests.length})`} />
         <TabBtn active={tab === 'live'} onClick={() => setTab('live')} icon={Radio} label="Live" />
         <TabBtn active={tab === 'reports'} onClick={() => setTab('reports')} icon={FileBarChart} label="Reports" />
       </div>
 
       {tab === 'tests' && (
-        tests.length === 0 ? (
+        visibleTests.length === 0 ? (
           <GlassCard className="p-12 text-center text-muted-foreground">
             <ClipboardCheck className="h-10 w-10 mx-auto mb-4 opacity-40" />
             <p>No tests yet.</p>
@@ -62,8 +70,8 @@ export default function TestSimulator() {
           </GlassCard>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {tests.map((t) => (
-              <TestCard key={t.id} test={t} attempts={attempts} onEdit={() => setEditing(t)} onCopy={() => copyTest(t)} onDelete={() => deleteTest(t)} />
+            {visibleTests.map((t) => (
+              <TestCard key={t.id} test={t} attempts={attempts} isSuperAdmin={isSuperAdmin} onToggleVisibility={(v) => toggleTestVisibility(t, v)} onEdit={() => setEditing(t)} onCopy={() => copyTest(t)} onDelete={() => deleteTest(t)} />
             ))}
           </div>
         )

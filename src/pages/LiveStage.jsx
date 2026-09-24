@@ -22,6 +22,7 @@ import { useTimer } from '@/hooks/useTimer';
 import { normalizeQuestion } from '@/lib/questionMeta';
 import { uid } from '@/lib/seed';
 import { usePermissions, stampCreator } from '@/lib/permissions';
+import ExposeToggle from '@/components/ExposeToggle';
 
 export default function LiveStage() {
   const { sessionId } = useParams();
@@ -49,7 +50,7 @@ export default function LiveStage() {
 }
 
 function SessionPicker({ sessions, setSessions, trainers, questions, sets, navigate }) {
-  const { canSeeItem } = usePermissions();
+  const { canSeeItem, isSuperAdmin } = usePermissions();
   const list = [...sessions].filter(canSeeItem).sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const [editingId, setEditingId] = useState(null);
   const [colorPickerId, setColorPickerId] = useState(null);
@@ -122,9 +123,17 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
                     <p className="font-display font-bold text-lg truncate" style={accent ? { color: accent } : undefined}>{s.batchName}</p>
                     <p className="text-xs text-muted-foreground mt-1">{s.trainerName} {s.batchCode && `\u00b7 ${s.batchCode}`}</p>
                   </div>
-                  <span className={`px-2 py-0.5 rounded-full text-xs shrink-0 ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
-                    {s.status === 'completed' ? 'Completed' : 'Active'}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isSuperAdmin && (
+                      <ExposeToggle
+                        visible={s.visible_to_admins !== false}
+                        onChange={(v) => updateSession(s.id, { visible_to_admins: v })}
+                      />
+                    )}
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${s.status === 'completed' ? 'bg-accent2/15 text-accent2' : 'bg-primary/15 text-primary'}`}>
+                      {s.status === 'completed' ? 'Completed' : 'Active'}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-4 mt-4 text-xs text-muted-foreground">

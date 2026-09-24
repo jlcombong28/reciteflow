@@ -83,6 +83,14 @@
       "type": "string",
       "default": ""
     },
+    "creator_code": {
+      "type": "string",
+      "default": ""
+    },
+    "visible_to_admins": {
+      "type": "boolean",
+      "default": true
+    },
     "createdAt": {
       "type": "string"
     }
