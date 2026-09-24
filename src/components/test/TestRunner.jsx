@@ -103,6 +103,14 @@ export default function TestRunner({ test, questions, onSubmit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
+  // Clear leftover feedback / wrong-pick highlight when moving between questions.
+  // Without this, a stale `feedback` from the previous question disables options
+  // on the next one (options use `disabled={… || !!feedback}`), leaving the quiz stuck.
+  useEffect(() => {
+    setFeedback(null);
+    setPickedWrong(null);
+  }, [idx]);
+
   const choose = (optText) => {
     if (locked[idx] || feedback) return;
     if (eliminated[idx].includes(optText)) return;
