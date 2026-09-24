@@ -68,4 +68,13 @@ export const QUESTION_TYPE_LABELS = {
   multiple_choice: 'Multiple Choice',
   true_false: 'True / False',
   identification: 'Identification',
+  likert: 'Likert Scale',
+  icon_rating: 'Star / Heart / Like',
+  percentage_slider: 'Percentage Slider',
 };
+
+export const RATING_QUESTION_TYPES = ['likert', 'icon_rating', 'percentage_slider'];
+
+export function isRatingType(qt) {
+  return RATING_QUESTION_TYPES.includes(qt);
+}

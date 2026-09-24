@@ -4,7 +4,7 @@ import GlassCard from '@/components/GlassCard';
 import ExpirationField from '@/components/test/ExpirationField';
 import { uid } from '@/lib/seed';
 import { SCORING_STRATEGIES } from '@/lib/scoring';
-import { normalizeQuestion } from '@/lib/questionMeta';
+import { normalizeQuestion, isRatingType } from '@/lib/questionMeta';
 
 const DEFAULT_BEHAVIOR = {
   allow_review_answers: false,
@@ -101,7 +101,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
   const overrideQuestions = effectiveQids
     .map((id) => normalizeQuestion(questions.find((q) => q.id === id)))
     .filter(Boolean)
-    .filter((q) => q.type !== 'essay' && (q.options || []).length > 0);
+    .filter((q) => q.type !== 'essay' && (isRatingType(q.question_type) || (q.options || []).length > 0));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={onClose}>
@@ -166,7 +166,7 @@ export default function TestEditor({ editing, questions, sets, trainers, onSave,
                       <div className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${on ? 'border-accent2 bg-accent2 text-primary-foreground' : 'border-white/20'}`}>{on && <Check className="h-3.5 w-3.5" />}</div>
                       <div>
                         <p className="text-sm font-medium leading-snug">{q.text}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : 'MC'} · {q.group || 'No group'}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : q.type === 'rating' ? 'Rating' : 'MC'} · {q.group || 'No group'}</p>
                       </div>
                     </button>
                   );

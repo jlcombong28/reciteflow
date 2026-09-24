@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
-import { ChevronLeft, ChevronRight, Flag, Flame, CheckCircle2, XCircle, RotateCcw, Lightbulb, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Flag, Flame, CheckCircle2, XCircle, RotateCcw, Lightbulb, Clock, CircleDot } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import RichText from '@/components/RichText';
 import CircularTimer from '@/components/CircularTimer';
 import { useQuestionTimer } from '@/hooks/useQuestionTimer';
+import RatingControl from '@/components/test/RatingControl';
+import { isRatingType, valueLabel, ratingTargetLabel } from '@/lib/ratingScales';
 
 /**
  * Test runner with per-item retake, wrong-choice elimination, per-question
@@ -29,6 +31,7 @@ export default function TestRunner({ test, questions, onSubmit }) {
 
   const total = questions.length;
   const q = questions[idx];
+  const isRating = q?.type === 'rating' || isRatingType(q?.question_type);
   const b = test.behavior_settings || {};
   const timeMode = test.time_limit_mode || 'per_quiz';
   const itemLimit = timeMode === 'per_question' ? q?.time_limit_sec || 0 : 0;
@@ -138,6 +141,38 @@ export default function TestRunner({ test, questions, onSubmit }) {
     itemTimer.stop();
   };
 
+  const chooseRating = (rawValue) => {
+    if (locked[idx] || feedback) return;
+    const value = Number(rawValue);
+    const graded = !!q.is_graded;
+    const isCorrect = graded && value === Number(q.rating_target);
+    const attempt = {
+      attempt_number: (histories[idx]?.length || 0) + 1,
+      selected_option_ids: [String(value)],
+      selected_option_text: String(value),
+      is_correct: isCorrect,
+      points_awarded: isCorrect ? (q.points || 1) : 0,
+      time_spent_seconds: itemLimit ? Math.max(0, itemLimit - itemTimer.secondsLeft) : 0,
+    };
+    setHistories((h) => { const n = [...h]; n[idx] = [...(n[idx] || []), attempt]; return n; });
+    if (graded && isCorrect) {
+      setFeedback('correct');
+      setStreak((s) => {
+        const ns = s + 1;
+        setStreakBest((bb) => Math.max(bb, ns));
+        if (ns >= 3) confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 }, colors: ['#A3E635', '#38BDF8'] });
+        return ns;
+      });
+    } else if (graded) {
+      setFeedback('wrong');
+      setStreak(0);
+    } else {
+      setFeedback('recorded');
+    }
+    lockItem(allowReview || (graded && revealAnswers));
+    itemTimer.stop();
+  };
+
   const go = (dir) => setIdx((i) => Math.max(0, Math.min(total - 1, i + dir)));
 
   const answeredCount = locked.filter(Boolean).length;
@@ -174,7 +209,7 @@ export default function TestRunner({ test, questions, onSubmit }) {
       <GlassCard strong className="p-6 md:p-8 flex-1 flex flex-col animate-rise" key={q.id}>
         <div className="flex items-center justify-between mb-3">
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Question {idx + 1} of {total}</p>
-          {!isLocked && allowRetake && (
+          {!isLocked && allowRetake && !isRating && (
             <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-primary/10 text-primary">
               <RotateCcw className="h-3 w-3" /> Attempt {attemptsSoFar + 1} of {maxAttempts}
             </span>
@@ -187,6 +222,17 @@ export default function TestRunner({ test, questions, onSubmit }) {
           <p className="font-display font-bold text-xl md:text-2xl leading-snug">{q.text}</p>
         )}
 
+        {isRating ? (
+          <div className="mt-6">
+            <RatingControl
+              question={q}
+              value={histories[idx]?.length ? histories[idx][histories[idx].length - 1].selected_option_text : null}
+              onPick={chooseRating}
+              disabled={isLocked || !!feedback}
+              revealed={itemRevealed}
+            />
+          </div>
+        ) : (
         <div className="mt-6 grid gap-3">
           {q.options.map((opt, i) => {
             const optText = opt.text;
@@ -226,13 +272,19 @@ export default function TestRunner({ test, questions, onSubmit }) {
             );
           })}
         </div>
+        )}
 
         {feedback === 'correct' && (
           <div className="mt-5 flex items-center gap-2 text-accent2 font-display font-bold text-lg animate-pop"><CheckCircle2 className="h-5 w-5" /> Correct!</div>
         )}
         {feedback === 'wrong' && (
           <div className="mt-5 flex items-center gap-2 text-destructive font-display font-bold text-lg animate-pop">
-            <XCircle className="h-5 w-5" /> Not quite{allowRetake && (histories[idx]?.length || 0) < maxAttempts ? ' — try again' : ''}
+            <XCircle className="h-5 w-5" /> Not quite{allowRetake && !isRating && (histories[idx]?.length || 0) < maxAttempts ? ' — try again' : ''}
+          </div>
+        )}
+        {feedback === 'recorded' && (
+          <div className="mt-5 flex items-center gap-2 text-muted-foreground font-display font-bold text-lg animate-pop">
+            <CircleDot className="h-5 w-5" /> Response recorded
           </div>
         )}
         {feedback === 'timeout' && (

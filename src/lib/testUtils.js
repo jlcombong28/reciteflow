@@ -3,7 +3,8 @@
  * rich option model, plus behavior-settings-driven per-item configuration.
  */
 
-import { normalizeQuestion } from '@/lib/questionMeta';
+import { normalizeQuestion, isRatingType } from '@/lib/questionMeta';
+import { defaultScaleConfig, ratingTargetLabel } from '@/lib/ratingScales';
 
 export function shuffle(arr) {
   const a = [...arr];
@@ -55,18 +56,40 @@ export function itemConfig(test, q) {
 
 /**
  * Build the ordered, option-capped question list for a single attempt.
- * Only auto-gradable items (with options) are included; essay / identification
- * (option-less) questions are filtered out, matching prior behavior.
+ * Includes rating questions (likert / icon_rating / percentage_slider);
+ * essay / identification (option-less, non-rating) questions are filtered out.
  */
 export function buildAttemptQuestions(test, questions) {
   let qs = questions
     .filter((q) => (test.questionIds || []).includes(q.id))
-    .filter((q) => q.type !== 'essay' && (q.options?.length || 0) > 0);
+    .filter((q) => {
+      if (q.type === 'essay' && !isRatingType(q.question_type)) return false;
+      if (isRatingType(q.question_type)) return true;
+      return (q.options?.length || 0) > 0;
+    });
   if (test.randomizeQuestionOrder) qs = shuffle(qs);
 
   return qs.map((raw) => {
     const q = normalizeQuestion(raw);
     const cfg = itemConfig(test, q);
+
+    if (isRatingType(q.question_type)) {
+      const graded = q.is_graded === true;
+      return {
+        id: q.id,
+        text: q.text,
+        textHtml: q.textHtml || '',
+        type: 'rating',
+        question_type: q.question_type,
+        scale_config: q.scale_config && Object.keys(q.scale_config).length ? q.scale_config : defaultScaleConfig(q.question_type),
+        is_graded: graded,
+        rating_target: q.rating_target,
+        correctAnswer: graded ? ratingTargetLabel(q) : '',
+        general_rationale: q.general_rationale || '',
+        ...cfg,
+      };
+    }
+
     let opts = q.options;
     if (test.randomizeChoiceOrder) opts = shuffle(opts);
     const cap = test.choicesPerQuestion > 0 ? test.choicesPerQuestion : opts.length;

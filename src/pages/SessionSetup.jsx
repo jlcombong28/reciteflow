@@ -6,6 +6,7 @@ import SessionColorPicker from '@/components/SessionColorPicker';
 import { useSyncedCollection } from '@/lib/cloudData';
 import { uid } from '@/lib/seed';
 import { parseRoster } from '@/lib/export';
+import { isRatingType } from '@/lib/questionMeta';
 
 export default function SessionSetup() {
   const navigate = useNavigate();
@@ -62,6 +63,8 @@ export default function SessionSetup() {
     if (!set) return;
     const merged = [...selectedIds];
     set.questionIds.forEach((qid) => {
+      const q = questions.find((x) => x.id === qid);
+      if (q && isRatingType(q.question_type)) return; // rating types are Test Simulator only
       if (!merged.includes(qid)) merged.push(qid);
     });
     setSelectedIds(merged);
@@ -203,7 +206,7 @@ export default function SessionSetup() {
         </div>
 
         <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-          {questions.map((q) => {
+          {questions.filter((q) => !isRatingType(q.question_type)).map((q) => {
             const on = selectedIds.includes(q.id);
             return (
               <button
@@ -216,7 +219,7 @@ export default function SessionSetup() {
                 </div>
                 <div className="flex-1">
                   <p className="text-sm font-medium leading-snug">{q.text}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : q.options.length === 2 ? 'True/False' : 'MC'} \u00b7 {q.authorTrainerName}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : (q.options || []).length === 2 ? 'True/False' : 'MC'} \u00b7 {q.authorTrainerName}</p>
                 </div>
               </button>
             );

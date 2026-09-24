@@ -56,11 +56,13 @@ export function scoreItem(item, strategy = 'last_attempt') {
   return { points: award, isCorrect, attempts: hist.length };
 }
 
-/** Aggregate score across all items. */
+/** Aggregate score across all items. Survey-style rating items
+ *  (graded === false) are excluded from both score and max. */
 export function scoreTest(items, strategy = 'last_attempt') {
   let score = 0;
   let max = 0;
   items.forEach((it) => {
+    if (it.graded === false) return;
     const r = scoreItem(it, strategy);
     score += r.points;
     max += Number(it.default_points ?? it.points ?? 1) || 0;

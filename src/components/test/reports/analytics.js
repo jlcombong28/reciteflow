@@ -2,6 +2,8 @@
  * Psychometric + performance helpers for the Test Simulator reports.
  */
 
+import { isRatingType, valueLabel, scaleValues } from '@/lib/ratingScales';
+
 export function pct(score, total) {
   if (!total) return 0;
   return (score / total) * 100;
@@ -32,9 +34,22 @@ export function discriminationInterpretation(d) {
   return { label: 'Very Poor', tone: 'verypoor' };
 }
 
+function distributionFor(respondents, q) {
+  const vals = scaleValues(q);
+  const counts = {};
+  respondents.forEach((r) => {
+    const v = r.chosen;
+    if (v == null || v === '') return;
+    counts[String(v)] = (counts[String(v)] || 0) + 1;
+  });
+  return vals.map((v) => ({ value: v, label: valueLabel(q, v), count: counts[String(v)] || 0 }));
+}
+
 /**
  * Per-question stats across the supplied (already-filtered) attempts.
  * Each attempt's `answers` is [{ questionId, chosen, correct }].
+ * Rating questions carry a `distribution`; survey-style rating items are
+ * marked isSurvey (no difficulty/discrimination).
  */
 export function computeQuestionStats(attempts, questions) {
   const byQ = {};
@@ -44,41 +59,54 @@ export function computeQuestionStats(attempts, questions) {
       const qid = ans.questionId;
       if (!qid) return;
       if (!byQ[qid]) byQ[qid] = [];
-      byQ[qid].push({ correct: !!ans.chosen && ans.chosen === ans.correct, pct: apct });
+      byQ[qid].push({ correct: !!ans.chosen && ans.chosen === ans.correct, pct: apct, chosen: ans.chosen });
     });
   });
 
   return Object.entries(byQ)
     .map(([qid, respondents]) => {
       const q = questions.find((x) => x.id === qid);
+      const qt = q?.question_type;
+      const isRating = isRatingType(qt);
+      const isSurvey = isRating && q?.is_graded === false;
       const n = respondents.length;
       const correctCount = respondents.filter((r) => r.correct).length;
-      const p = n ? correctCount / n : 0;
+      const p = isSurvey ? null : n ? correctCount / n : 0;
 
-      const sorted = [...respondents].sort((a, b) => b.pct - a.pct);
-      const grp = Math.max(1, Math.round(n * 0.27));
-      const upper = sorted.slice(0, grp);
-      const lower = sorted.slice(-grp);
       let d = null;
-      if (upper.length && lower.length) {
-        const u = upper.filter((r) => r.correct).length / upper.length;
-        const l = lower.filter((r) => r.correct).length / lower.length;
-        d = u - l;
+      if (!isSurvey) {
+        const sorted = [...respondents].sort((a, b) => b.pct - a.pct);
+        const grp = Math.max(1, Math.round(n * 0.27));
+        const upper = sorted.slice(0, grp);
+        const lower = sorted.slice(-grp);
+        if (upper.length && lower.length) {
+          const u = upper.filter((r) => r.correct).length / upper.length;
+          const l = lower.filter((r) => r.correct).length / lower.length;
+          d = u - l;
+        }
       }
       return {
         questionId: qid,
         text: q?.text || '(question missing)',
         group: q?.group || '',
-        type: q?.type || '',
+        type: qt || '',
+        isRating,
+        isSurvey,
         n,
         correct: correctCount,
         p,
-        pLabel: difficultyInterpretation(p),
+        pLabel: isSurvey ? { label: 'Survey', tone: 'na' } : p === null ? { label: '—', tone: 'na' } : difficultyInterpretation(p),
         d,
-        dLabel: d === null ? { label: '—', tone: 'na' } : discriminationInterpretation(d),
+        dLabel: isSurvey || d === null ? { label: '—', tone: 'na' } : discriminationInterpretation(d),
+        distribution: isRating ? distributionFor(respondents, q) : null,
       };
     })
-    .sort((a, b) => a.p - b.p);
+    .sort((a, b) => {
+      if (a.p === null && b.p === null) return 0;
+      if (a.p === null) return 1;
+      if (b.p === null) return -1;
+      return a.p - b.p;
+    });
 }
 
 /**

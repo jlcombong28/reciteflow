@@ -83,12 +83,17 @@ export default function PublicTest() {
 
   const submit = async (finalHistories, streakBest) => {
     const histories = finalHistories || [];
-    const items = attemptQuestions.map((q, i) => ({ default_points: q.points || 1, history: histories[i] || [] }));
+    const items = attemptQuestions.map((q, i) => ({
+      default_points: q.points || 1,
+      graded: q.is_graded !== false,
+      history: histories[i] || [],
+    }));
     const { score, max, pct } = scoreTest(items, (test.behavior_settings || {}).scoring_strategy);
     const total = max;
     const passed = total ? pct >= (test.passMark || 0) : false;
     const answersPayload = attemptQuestions.map((q, i) => {
       const hist = histories[i] || [];
+      const isRating = q.type === 'rating';
       const isCorrect = hist.some((h) => h.is_correct);
       const chosen = hist.map((h) => h.selected_option_text).filter(Boolean).join(', ');
       return {
@@ -97,7 +102,7 @@ export default function PublicTest() {
         is_correct: isCorrect,
         selected_option_text: chosen,
         chosen, // legacy field for reports
-        correct: q.correctAnswer, // legacy field for reports
+        correct: isRating ? (q.is_graded ? String(q.rating_target) : '') : q.correctAnswer,
       };
     });
     setAnswers(histories);

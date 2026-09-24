@@ -8,7 +8,9 @@ import { downloadQuestionTemplate, parseQuestionsFromFile } from '@/lib/question
 import RichText from '@/components/RichText';
 import RichTextEditor from '@/components/RichTextEditor';
 import { sanitizeHtml, stripHtml, escapeHtml } from '@/lib/htmlUtils';
-import { normalizeQuestion, buildOptionObjects, inferQuestionType, QUESTION_TYPE_LABELS } from '@/lib/questionMeta';
+import { normalizeQuestion, buildOptionObjects, inferQuestionType, QUESTION_TYPE_LABELS, isRatingType } from '@/lib/questionMeta';
+import RatingEditor from '@/components/question/RatingEditor';
+import { defaultScaleConfig, scaleSummary, valueLabel, ratingTargetLabel } from '@/lib/ratingScales';
 
 const EMPTY = {
   text: '',
@@ -18,6 +20,9 @@ const EMPTY = {
   options: ['', ''],
   optionRationales: ['', ''],
   correctTexts: [],
+  scale_config: {},
+  is_graded: false,
+  rating_target: '',
   group: '',
   tags: [],
   general_rationale: '',
@@ -80,11 +85,15 @@ export default function QuestionBank() {
   const openEdit = (q) => {
     const n = normalizeQuestion(q);
     const opts = n.options || [];
+    const rating = isRatingType(n.question_type);
     setEditing({
       ...n,
-      options: opts.length ? opts.map((o) => o.text) : ['', ''],
-      optionRationales: opts.length ? opts.map((o) => o.option_rationale || '') : ['', ''],
-      correctTexts: opts.filter((o) => o.is_correct).map((o) => o.text),
+      options: rating ? [] : (opts.length ? opts.map((o) => o.text) : ['', '']),
+      optionRationales: rating ? [] : (opts.length ? opts.map((o) => o.option_rationale || '') : ['', '']),
+      correctTexts: rating ? [] : opts.filter((o) => o.is_correct).map((o) => o.text),
+      scale_config: rating ? (n.scale_config && Object.keys(n.scale_config).length ? n.scale_config : defaultScaleConfig(n.question_type)) : {},
+      is_graded: rating ? !!n.is_graded : false,
+      rating_target: rating ? (n.rating_target ?? '') : '',
       textHtml: n.textHtml || (n.text ? `<p>${escapeHtml(n.text)}</p>` : ''),
       tags: n.tags || [],
       general_rationale: n.general_rationale || '',
@@ -100,64 +109,49 @@ export default function QuestionBank() {
     const isRich = /<(img|strong|em|u|s|b|i|ol|ul|li)\b/i.test(rawHtml);
     const textHtml = isRich ? rawHtml : '';
 
+    const rating = isRatingType(editing.question_type);
     const isIdentification = editing.question_type === 'identification';
-    const optionTexts = isIdentification ? [] : editing.options.map((o) => o.trim()).filter(Boolean);
-    const rationales = isIdentification ? [] : (editing.optionRationales || []).slice(0, optionTexts.length);
+    const optionTexts = rating || isIdentification ? [] : editing.options.map((o) => o.trim()).filter(Boolean);
+    const rationales = rating || isIdentification ? [] : (editing.optionRationales || []).slice(0, optionTexts.length);
     while (rationales.length < optionTexts.length) rationales.push('');
     const options = buildOptionObjects(optionTexts, editing.correctTexts, rationales);
-    const correctAnswer = options.find((o) => o.is_correct)?.text || '';
+    const correctAnswer = rating
+      ? (editing.is_graded ? ratingTargetLabel({ question_type: editing.question_type, scale_config: editing.scale_config, rating_target: editing.rating_target }) : '')
+      : (options.find((o) => o.is_correct)?.text || '');
     const group = (editing.group || '').trim();
-    const tags = (editing.tags || [])
-      .map((t) => String(t).trim())
-      .filter(Boolean);
+    const tags = (editing.tags || []).map((t) => String(t).trim()).filter(Boolean);
     const now = new Date().toISOString();
-    const type = isIdentification || !options.length ? 'essay' : 'mc';
+    const type = rating ? 'rating' : (isIdentification || !options.length ? 'essay' : 'mc');
     const question_type = editing.question_type || inferQuestionType({ type, options });
 
+    const ratingFields = rating
+      ? {
+          scale_config: editing.scale_config && Object.keys(editing.scale_config).length ? editing.scale_config : defaultScaleConfig(editing.question_type),
+          is_graded: !!editing.is_graded,
+          rating_target: editing.is_graded ? Number(editing.rating_target) || 0 : 0,
+        }
+      : { scale_config: {}, is_graded: false, rating_target: 0 };
+
+    const base = {
+      text,
+      textHtml,
+      type,
+      question_type,
+      options,
+      correctAnswer,
+      tags,
+      general_rationale: editing.general_rationale || '',
+      default_points: Number(editing.default_points) || 1,
+      default_time_limit_sec: Number(editing.default_time_limit_sec) || 0,
+      group,
+      authorTrainerName: editing.authorTrainerName || 'Unknown',
+      ...ratingFields,
+    };
+
     if (editing.id) {
-      setQuestions(
-        questions.map((q) =>
-          q.id === editing.id
-            ? {
-                ...q,
-                text,
-                textHtml,
-                type,
-                question_type,
-                options,
-                correctAnswer,
-                tags,
-                general_rationale: editing.general_rationale || '',
-                default_points: Number(editing.default_points) || 1,
-                default_time_limit_sec: Number(editing.default_time_limit_sec) || 0,
-                group,
-                authorTrainerName: editing.authorTrainerName,
-                lastModifiedAt: now,
-              }
-            : q
-        )
-      );
+      setQuestions((prev) => prev.map((q) => (q.id === editing.id ? { ...q, ...base, lastModifiedAt: now } : q)));
     } else {
-      setQuestions([
-        ...questions,
-        {
-          id: uid(),
-          text,
-          textHtml,
-          type,
-          question_type,
-          options,
-          correctAnswer,
-          tags,
-          general_rationale: editing.general_rationale || '',
-          default_points: Number(editing.default_points) || 1,
-          default_time_limit_sec: Number(editing.default_time_limit_sec) || 0,
-          group,
-          authorTrainerName: editing.authorTrainerName || 'Unknown',
-          createdAt: now,
-          lastModifiedAt: now,
-        },
-      ]);
+      setQuestions((prev) => [...prev, { id: uid(), ...base, createdAt: now, lastModifiedAt: now }]);
     }
     setEditing(null);
   };
@@ -227,9 +221,9 @@ export default function QuestionBank() {
               <Search className="h-4 w-4 text-muted-foreground" />
               <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search questions, tags, author…" className="bg-transparent flex-1 outline-none text-sm" />
             </div>
-            {['all', 'mc', 'essay'].map((f) => (
+            {['all', 'mc', 'essay', 'rating'].map((f) => (
               <button key={f} onClick={() => setFilter(f)} className={`rounded-lg px-3 py-1.5 text-sm transition ${filter === f ? 'bg-foreground/10 text-foreground' : 'text-muted-foreground hover:bg-foreground/5'}`}>
-                {f === 'all' ? 'All' : f === 'mc' ? 'MC' : 'Essay'}
+                {f === 'all' ? 'All' : f === 'mc' ? 'MC' : f === 'essay' ? 'Essay' : 'Rating'}
               </button>
             ))}
             {groups.length > 0 && (
@@ -263,6 +257,7 @@ export default function QuestionBank() {
             {filtered.map((q) => {
               const n = normalizeQuestion(q);
               const isEssay = n.type === 'essay';
+              const isRating = n.type === 'rating';
               return (
                 <GlassCard key={q.id} className="p-5 flex flex-col">
                   <div className="flex items-start justify-between gap-3">
@@ -300,6 +295,14 @@ export default function QuestionBank() {
                           {o.text}
                         </div>
                       ))}
+                    </div>
+                  )}
+                  {isRating && (
+                    <div className="mt-3 flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-lg bg-foreground/5 text-muted-foreground">{scaleSummary(n)}</span>
+                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${n.is_graded ? 'bg-accent2/15 text-accent2' : 'bg-foreground/10 text-muted-foreground'}`}>
+                        {n.is_graded ? `Graded · ${ratingTargetLabel(n) || 'set target'}` : 'Survey · ungraded'}
+                      </span>
                     </div>
                   )}
                   <div className="mt-auto pt-3 text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
@@ -473,7 +476,7 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
               <div>
                 <p className="text-sm font-medium leading-snug">{q.text}</p>
                 {q.group && <p className="text-[11px] text-primary mt-0.5">{q.group}</p>}
-                <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : 'MC'} · {q.authorTrainerName}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{q.type === 'essay' ? 'Essay' : q.type === 'rating' ? 'Rating' : 'MC'} · {q.authorTrainerName}</p>
               </div>
             </button>
           );
@@ -489,7 +492,8 @@ function SetsTab({ sets, setSets, questions, editor, setEditor }) {
 
 function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) {
   const isIdentification = editing.question_type === 'identification';
-  const hasOptions = !isIdentification;
+  const isRating = isRatingType(editing.question_type);
+  const hasOptions = !isIdentification && !isRating;
 
   const setOption = (i, val) => {
     const options = [...editing.options];
@@ -553,9 +557,23 @@ function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) 
                 onChange={(e) => {
                   const qt = e.target.value;
                   const next = { ...editing, question_type: qt };
-                  if (qt === 'identification') { next.options = []; next.optionRationales = []; next.correctTexts = []; }
-                  else if (!editing.options.length) { next.options = ['', '']; next.optionRationales = ['', '']; }
-                  if (qt !== 'multiple_choice' && next.correctTexts.length > 1) next.correctTexts = next.correctTexts.slice(0, 1);
+                  if (isRatingType(qt)) {
+                    next.type = 'rating';
+                    next.options = [];
+                    next.optionRationales = [];
+                    next.correctTexts = [];
+                    if (!next.scale_config || !Object.keys(next.scale_config).length) next.scale_config = defaultScaleConfig(qt);
+                    if (next.is_graded === undefined) next.is_graded = false;
+                  } else if (qt === 'identification') {
+                    next.type = 'essay';
+                    next.options = []; next.optionRationales = []; next.correctTexts = [];
+                    next.scale_config = {}; next.is_graded = false; next.rating_target = '';
+                  } else {
+                    next.type = 'mc';
+                    if (!editing.options || !editing.options.length) { next.options = ['', '']; next.optionRationales = ['', '']; }
+                    next.scale_config = {}; next.is_graded = false; next.rating_target = '';
+                    if (qt !== 'multiple_choice' && next.correctTexts.length > 1) next.correctTexts = next.correctTexts.slice(0, 1);
+                  }
                   setEditing(next);
                 }}
                 className="glass-input w-full px-4 py-2.5 mt-1"
@@ -629,6 +647,7 @@ function QuestionEditor({ editing, setEditing, trainers, groups = [], onSave }) 
               Identification questions are answered in free text — no answer key required. They are excluded from auto-graded tests.
             </div>
           )}
+          {isRating && <RatingEditor editing={editing} setEditing={setEditing} />}
 
           <div>
             <label className="text-sm text-muted-foreground">General Rationale (shown after answering when review is enabled)</label>

@@ -53,26 +53,49 @@ export default function QuestionAnalytics({ stats }) {
                 <th className="text-left px-4 py-3">Difficulty</th>
                 <th className="text-left px-4 py-3">B-index</th>
                 <th className="text-left px-4 py-3">Discrimination</th>
+                <th className="text-left px-4 py-3">Responses</th>
               </tr>
             </thead>
             <tbody>
               {stats.map((s, i) => (
                 <tr key={s.questionId} className="border-t border-foreground/10 align-top">
                   <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
-                  <td className="px-4 py-3 max-w-sm"><p className="font-medium leading-snug">{s.text.length > 80 ? s.text.slice(0, 79) + '…' : s.text}</p></td>
+                  <td className="px-4 py-3 max-w-sm">
+                    <p className="font-medium leading-snug">{s.text.length > 80 ? s.text.slice(0, 79) + '…' : s.text}</p>
+                    {s.isSurvey && <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-foreground/10 text-muted-foreground">Survey · ungraded</span>}
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs">{s.group || '—'}</td>
                   <td className="px-4 py-3">{s.n}</td>
-                  <td className="px-4 py-3 font-semibold">{s.p.toFixed(2)}</td>
+                  <td className="px-4 py-3 font-semibold">{s.p === null ? '—' : s.p.toFixed(2)}</td>
                   <td className="px-4 py-3"><span className={`text-xs font-semibold px-2 py-1 rounded-full ${toneClass[s.pLabel.tone]}`}>{s.pLabel.label}</span></td>
                   <td className="px-4 py-3 font-semibold">{s.d === null ? '—' : s.d.toFixed(2)}</td>
                   <td className="px-4 py-3"><span className={`text-xs font-semibold px-2 py-1 rounded-full ${toneClass[s.dLabel.tone]}`}>{s.dLabel.label}</span></td>
+                  <td className="px-4 py-3">{s.distribution ? <Distribution dist={s.distribution} total={s.n} /> : <span className="text-muted-foreground">—</span>}</td>
                 </tr>
               ))}
-              {stats.length === 0 && <tr><td colSpan={8} className="text-center text-muted-foreground py-10">No question data for these filters.</td></tr>}
+              {stats.length === 0 && <tr><td colSpan={9} className="text-center text-muted-foreground py-10">No question data for these filters.</td></tr>}
             </tbody>
           </table>
         </div>
       </GlassCard>
+    </div>
+  );
+}
+
+function Distribution({ dist, total }) {
+  if (!dist || !dist.length) return <span className="text-muted-foreground">—</span>;
+  const max = Math.max(1, ...dist.map((d) => d.count));
+  return (
+    <div className="space-y-1 min-w-[140px]">
+      {dist.map((d) => (
+        <div key={d.value} className="flex items-center gap-1.5">
+          <span className="text-[10px] text-muted-foreground w-16 shrink-0 truncate" title={d.label}>{d.label}</span>
+          <div className="flex-1 h-2.5 rounded-full bg-foreground/10 overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-primary to-accent2" style={{ width: `${(d.count / max) * 100}%` }} />
+          </div>
+          <span className="text-[10px] text-muted-foreground w-5 text-right">{d.count}</span>
+        </div>
+      ))}
     </div>
   );
 }

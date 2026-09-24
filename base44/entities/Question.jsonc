@@ -16,7 +16,8 @@
       "type": "string",
       "enum": [
         "mc",
-        "essay"
+        "essay",
+        "rating"
       ],
       "default": "mc"
     },
@@ -26,7 +27,10 @@
         "single_choice",
         "multiple_choice",
         "true_false",
-        "identification"
+        "identification",
+        "likert",
+        "icon_rating",
+        "percentage_slider"
       ],
       "default": "single_choice"
     },
@@ -40,6 +44,18 @@
     "correctAnswer": {
       "type": "string",
       "default": ""
+    },
+    "scale_config": {
+      "type": "object",
+      "default": {}
+    },
+    "is_graded": {
+      "type": "boolean",
+      "default": false
+    },
+    "rating_target": {
+      "type": "number",
+      "default": 0
     },
     "tags": {
       "type": "array",

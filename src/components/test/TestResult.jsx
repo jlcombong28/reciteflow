@@ -1,7 +1,8 @@
-import { Trophy, XCircle, CheckCircle2, Lightbulb, RotateCcw } from 'lucide-react';
+import { Trophy, XCircle, CheckCircle2, Lightbulb, RotateCcw, CircleDot } from 'lucide-react';
 import GlassCard from '@/components/GlassCard';
 import RichText from '@/components/RichText';
 import { SCORING_STRATEGIES } from '@/lib/scoring';
+import { isRatingType, valueLabel, ratingTargetLabel } from '@/lib/ratingScales';
 
 export default function TestResult({ test, questions, histories, score, total, passed, streakBest }) {
   const pct = total ? Math.round((score / total) * 100) : 0;
@@ -26,28 +27,44 @@ export default function TestResult({ test, questions, histories, score, total, p
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">Review</p>
             {questions.map((q, i) => {
               const hist = histories[i] || [];
+              const isRating = isRatingType(q.question_type);
+              const isSurvey = isRating && q.is_graded === false;
               const lastCorrect = hist.length ? hist[hist.length - 1].is_correct : false;
               const anyCorrect = hist.some((h) => h.is_correct);
-              const correct = lastCorrect || anyCorrect;
+              const correct = isSurvey ? null : lastCorrect || anyCorrect;
+              const lastVal = hist.length ? hist[hist.length - 1].selected_option_text : '';
+              const answerLabel = isRating ? (lastVal ? valueLabel(q, Number(lastVal)) : '—') : (lastVal || '—');
+              const cardCls = correct === null
+                ? 'border-foreground/15 bg-foreground/[0.02]'
+                : correct
+                ? 'border-accent2/40 bg-accent2/5'
+                : 'border-destructive/40 bg-destructive/5';
               return (
-                <div key={q.id} className={`rounded-xl border p-4 ${correct ? 'border-accent2/40 bg-accent2/5' : 'border-destructive/40 bg-destructive/5'}`}>
+                <div key={q.id} className={`rounded-xl border p-4 ${cardCls}`}>
                   <div className="flex items-start gap-2">
-                    {correct ? <CheckCircle2 className="h-5 w-5 text-accent2 shrink-0 mt-0.5" /> : <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />}
+                    {correct === null ? (
+                      <CircleDot className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                    ) : correct ? (
+                      <CheckCircle2 className="h-5 w-5 text-accent2 shrink-0 mt-0.5" />
+                    ) : (
+                      <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                    )}
                     <div className="flex-1">
                       {q.textHtml ? (
                         <div className="font-medium"><RichText html={q.textHtml} variant="review" /></div>
                       ) : (
                         <p className="font-medium">{q.text}</p>
                       )}
+                      {isSurvey && <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-foreground/10 text-muted-foreground mt-1">Survey</span>}
                       {hist.length > 1 && (
                         <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><RotateCcw className="h-3 w-3" /> {hist.length} attempts · {hist.filter((h) => h.is_correct).length} correct</p>
                       )}
                       <p className="text-sm text-muted-foreground mt-1">
-                        Your answer: <span className={correct ? 'text-accent2 font-medium' : 'text-destructive font-medium'}>
-                          {hist.length ? hist[hist.length - 1].selected_option_text || '—' : '—'}
+                        Your answer: <span className={correct === false ? 'text-destructive font-medium' : correct === true ? 'text-accent2 font-medium' : 'text-foreground font-medium'}>
+                          {answerLabel}
                         </span>
                       </p>
-                      {!correct && q.correctAnswer && <p className="text-sm text-accent2 mt-0.5">Correct: {q.correctAnswer}</p>}
+                      {correct === false && q.is_graded && <p className="text-sm text-accent2 mt-0.5">Correct: {ratingTargetLabel(q)}</p>}
                       {q.general_rationale && (
                         <div className="mt-2 rounded-lg border border-accent2/20 bg-accent2/5 p-2.5">
                           <p className="text-xs text-accent2 flex items-center gap-1 mb-0.5"><Lightbulb className="h-3 w-3" /> Rationale</p>
