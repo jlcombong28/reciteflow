@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
-  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X, Pencil, Copy, Palette,
+  Radio, Users, CheckCircle2, XCircle, LogOut, Hash, AlertCircle, Play, ChevronRight, Home, Shuffle, Loader2, Dices, Maximize2, X, Pencil, Copy, Palette, Trash2,
 } from 'lucide-react';
 import QuestionFullscreen from '@/components/live/QuestionFullscreen';
 import NameReveal from '@/components/live/NameReveal';
@@ -51,9 +51,15 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
   const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const [editingId, setEditingId] = useState(null);
   const [colorPickerId, setColorPickerId] = useState(null);
+  const [deleteId, setDeleteId] = useState(null);
   const editing = list.find((s) => s.id === editingId);
 
   const updateSession = (id, patch) => setSessions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+
+  const deleteSession = (id) => {
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+    setDeleteId(null);
+  };
 
   const duplicate = (s) => {
     const copy = {
@@ -146,6 +152,13 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
                   >
                     <Copy className="h-4 w-4" />
                   </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setDeleteId(deleteId === s.id ? null : s.id); setColorPickerId(null); setEditingId(null); }}
+                    title="Delete session"
+                    className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                   <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:text-primary transition ml-auto" />
                 </div>
 
@@ -156,6 +169,30 @@ function SessionPicker({ sessions, setSessions, trainers, questions, sets, navig
                   >
                     <p className="text-xs text-muted-foreground mb-2 font-medium">Card color</p>
                     <SessionColorPicker value={s.color || ''} onChange={(k) => setColor(s, k)} size="sm" />
+                  </div>
+                )}
+
+                {deleteId === s.id && (
+                  <div
+                    className="absolute right-4 bottom-16 z-20 glass-strong rounded-2xl p-4 shadow-2xl animate-pop"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <p className="text-sm font-medium mb-3">Delete this session?</p>
+                    <p className="text-xs text-muted-foreground mb-3">This can't be undone.</p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setDeleteId(null); }}
+                        className="rounded-lg px-3 py-1.5 text-xs font-medium glass hover:bg-foreground/10 transition"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); deleteSession(s.id); }}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold bg-destructive text-destructive-foreground hover:opacity-90 transition"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 )}
               </GlassCard>
